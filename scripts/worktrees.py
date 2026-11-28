@@ -9,17 +9,20 @@
 # url = "https://pypi.org/simple"
 # default = true
 # ///
-"""Reclaim worktrees in explicitly named repositories."""
+"""Update the checkout or reclaim worktrees in explicitly named repositories."""
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
 import build_reclaim
+import update
 from git_environment import git_environment
 
-USAGE = """Usage: dotfiles reclaim --repo PATH [--repo PATH ...] [--config FILE] [--idle-days N]
+USAGE = """Usage: dotfiles update [--apply]
+       dotfiles reclaim --repo PATH [--repo PATH ...] [--config FILE] [--idle-days N]
                  [--remove-worktrees] [--apply] [--json]
 """
 
@@ -27,6 +30,21 @@ USAGE = """Usage: dotfiles reclaim --repo PATH [--repo PATH ...] [--config FILE]
 def main(argv: list[str]) -> int:
     if argv in ([], ["--help"], ["-h"], ["help"]):
         print(USAGE, end="")
+        return 0
+    if argv[0] == "update":
+        if argv[1:] in (["--help"], ["-h"]):
+            print(update.USAGE, end="")
+            return 0
+        apply = update.parse(argv[1:])
+        if isinstance(apply, update.Rejected):
+            print(apply.message(), file=sys.stderr)
+            return apply.status
+        checkout = update.Checkout(Path(__file__).resolve().parents[1], git_environment())
+        result = update.run(checkout, apply)
+        if isinstance(result, update.Rejected):
+            print(result.message(), file=sys.stderr)
+            return result.status
+        print(json.dumps(result))
         return 0
     if argv[0] == "reclaim":
         reclaim = build_reclaim.parse(

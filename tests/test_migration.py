@@ -96,6 +96,11 @@ def test_migrate_preserves_other_files_and_archives_git(migration: Installation)
     assert migration.run().returncode != 0
     assert editor.is_file() and not editor.is_symlink()
     _ = editor.rename(editor.with_suffix(".lua.personal"))
+    # A bare HOME tracked its own launcher; the layer links the checkout command instead.
+    command = home.path / ".local/bin/dotfiles"
+    assert migration.run().returncode != 0
+    assert command.is_file() and not command.is_symlink()
+    _ = command.rename(command.with_suffix(".legacy"))
     assert migration.plan()["changes"] == [
         {
             "path": str(ghostty.parent / "themes/Neon Arcade"),
@@ -116,6 +121,18 @@ def test_migrate_preserves_other_files_and_archives_git(migration: Installation)
             "path": str(editor),
             "operation": "link",
             "source": str(migration.source / ".config/nvim/init.lua"),
+            "block": None,
+        },
+        {
+            "path": str(command),
+            "operation": "link",
+            "source": str(migration.source / ".local/bin/dotfiles"),
+            "block": None,
+        },
+        {
+            "path": str(home.path / "AGENTS.md"),
+            "operation": "link",
+            "source": str(migration.source / "AGENTS.md"),
             "block": None,
         },
         {"path": str(home.path / ".config/dotfiles/config.toml"), "operation": "reconcile"},

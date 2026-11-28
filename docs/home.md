@@ -32,8 +32,24 @@ Read the plan, then apply it with the printed ID.
 | `ghostty/config.ghostty` in the same configuration directory | A marked block selects Neon Arcade and loads the cursor trail shader from the checkout. |
 | `nvim/init.lua` in the same configuration directory | A link loads the editor setup and colorscheme from the checkout. |
 | `dotfiles/config.toml` in the same configuration directory | An editable file with the defaults for `ai` and `$A`. |
+| `~/.local/bin/dotfiles` | A link to the checkout command, so `dotfiles update` works outside an interactive shell. |
+| `~/AGENTS.md` | A link to the checkout's user-scoped agent guidance. |
 
-After updating the checkout, preview and apply the installer to refresh `dotfiles/config.toml`.
+## Update the checkout
+
+Preview the commits on `origin/main`, then apply them:
+
+```sh
+dotfiles update
+dotfiles update --apply
+```
+
+The update needs a clean checkout on `main` that `origin/main` can fast-forward.
+Local changes, another branch, or diverged history stop it before it changes the checkout.
+After the fast-forward, it previews and applies the layer with the installer from the new revision.
+The JSON result includes the installer report.
+
+The installer also refreshes `dotfiles/config.toml`.
 It keeps your values for supported keys, adds missing defaults, and removes retired keys and tables.
 If the file needs rewriting, the installer saves its original bytes, including comments, in a dated
 private TOML file under the checkout’s Git-ignored `.config-backups/` directory.
@@ -53,7 +69,7 @@ Symlinked destination parents require a manual decision. For a bare HOME, use [t
 
 Keep the checkout at its installed path. Edit the public files there and use ordinary Git to review changes.
 Fresh shells and Git commands read checkout edits directly. An update to the checkout takes effect on the next read.
-Review incoming changes before advancing the checkout. The bootstrap never advances an existing checkout.
+Review incoming changes before advancing the checkout. The bootstrap never advances an existing checkout; use `dotfiles update`.
 
 To remove the layer, preview removal and apply its plan ID.
 
