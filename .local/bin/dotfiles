@@ -1,2 +1,11 @@
 #!/bin/sh
-exec uv run --locked --script "${0%/*}/../../scripts/worktrees.py" "$@"
+# Resolve an installed link so the command runs from its checkout.
+self=$0
+while [ -L "$self" ]; do
+    target=$(readlink -- "$self")
+    case $target in
+        /*) self=$target ;;
+        *) self=${self%/*}/$target ;;
+    esac
+done
+exec uv run --locked --script "${self%/*}/../../scripts/worktrees.py" "$@"

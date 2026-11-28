@@ -17,9 +17,11 @@ When writing prose for this repository, use its [writing guide](writing.md).
   `.config/mise/config.toml` pins the JDK and Kotlin compiler. `.local/bin/setup-tools` previews and installs the core inventory.
 - `.local/bin/keys` owns the shortcut browser; `.config/shell-prompt` owns Git
   prompt context.
-- `.local/bin/dotfiles` runs worktree reclaim from the checkout.
+- `.local/bin/dotfiles` runs `update` and worktree reclaim from the checkout.
+  `scripts/update.py` fast-forwards a clean `main` and applies the layer from the new revision.
 - Root `install.sh` starts the ordinary-checkout setup. The manifest in
   `scripts/layered.py` owns the three Zsh hooks, Git include, Starship and Neovim links, and Ghostty theme selection.
+  It also links `~/.local/bin/dotfiles` and `~/AGENTS.md` to the checkout.
 - `scripts/install.py` previews and applies the layer and its removal.
   `migration.py` converts the supported legacy HOME revision.
 - `.pi` contains public Pi resources. `.local/bin/ai` owns text requests to the native AI providers.

@@ -205,7 +205,11 @@ def build_plan(source: Path, revision: str, home: Path, state: Path, uninstall: 
     terminal_paths = [*shell_paths, *(str(e.target) for e in terminal)]
     config = configured_path("XDG_CONFIG_HOME", home / ".config")
     editor = Entry(source / ".config/nvim/init.lua", config / "nvim/init.lua", None)
-    paths = [*terminal_paths, str(editor.target)]
+    editor_paths = [*terminal_paths, str(editor.target)]
+    # The command and user-scoped guidance follow the checkout, even outside an interactive shell.
+    command = Entry(source / ".local/bin/dotfiles", home / ".local/bin/dotfiles", None)
+    guidance = Entry(source / "AGENTS.md", home / "AGENTS.md", None)
+    paths = [*editor_paths, str(command.target), str(guidance.target)]
     owned_paths: list[str] = []
     initial: list[str] = []
     if isinstance(ledger, Link):
@@ -219,7 +223,7 @@ def build_plan(source: Path, revision: str, home: Path, state: Path, uninstall: 
             initial = [path for path in paths if path in created]
         except (ValueError, KeyError, TypeError) as error:
             raise LayerConflict(f"invalid ownership record: {state}") from error
-        for candidate in (shell_paths, terminal_paths, paths):
+        for candidate in (shell_paths, terminal_paths, editor_paths, paths):
             if ledger.data == ownership_record(
                 source, candidate, [p for p in candidate if p in initial]
             ):
@@ -229,7 +233,7 @@ def build_plan(source: Path, revision: str, home: Path, state: Path, uninstall: 
             raise LayerConflict(f"checkout or destination differs from ownership record: {state}")
     snapshots: list[object] = []
     changes: list[Change] = []
-    entries = (*entries, *terminal, editor)
+    entries = (*entries, *terminal, editor, command, guidance)
     for entry in entries:
         name = str(entry.target)
         owned = name in owned_paths
