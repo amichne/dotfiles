@@ -206,10 +206,13 @@ def build_plan(source: Path, revision: str, home: Path, state: Path, uninstall: 
     config = configured_path("XDG_CONFIG_HOME", home / ".config")
     editor = Entry(source / ".config/nvim/init.lua", config / "nvim/init.lua", None)
     editor_paths = [*terminal_paths, str(editor.target)]
-    # The command and user-scoped guidance follow the checkout, even outside an interactive shell.
+    # The command follows the checkout, even outside an interactive shell.
     command = Entry(source / ".local/bin/dotfiles", home / ".local/bin/dotfiles", None)
-    guidance = Entry(source / "AGENTS.md", home / "AGENTS.md", None)
-    paths = [*editor_paths, str(command.target), str(guidance.target)]
+    paths = [*editor_paths, str(command.target)]
+    # Earlier layers linked ~/AGENTS.md to the checkout. Slopsentral now delivers agent
+    # guidance, so an owned link that still points here is removed.
+    retired = Entry(source / "AGENTS.md", home / "AGENTS.md", None)
+    legacy_paths = [*paths, str(retired.target)]
     owned_paths: list[str] = []
     initial: list[str] = []
     if isinstance(ledger, Link):
@@ -220,10 +223,10 @@ def build_plan(source: Path, revision: str, home: Path, state: Path, uninstall: 
             created = record["created"]
             if not isinstance(created, list):
                 raise ValueError("expected the list of created files")
-            initial = [path for path in paths if path in created]
+            initial = [path for path in legacy_paths if path in created]
         except (ValueError, KeyError, TypeError) as error:
             raise LayerConflict(f"invalid ownership record: {state}") from error
-        for candidate in (shell_paths, terminal_paths, editor_paths, paths):
+        for candidate in (shell_paths, terminal_paths, editor_paths, paths, legacy_paths):
             if ledger.data == ownership_record(
                 source, candidate, [p for p in candidate if p in initial]
             ):
@@ -233,7 +236,7 @@ def build_plan(source: Path, revision: str, home: Path, state: Path, uninstall: 
             raise LayerConflict(f"checkout or destination differs from ownership record: {state}")
     snapshots: list[object] = []
     changes: list[Change] = []
-    entries = (*entries, *terminal, editor, command, guidance)
+    entries = (*entries, *terminal, editor, command)
     for entry in entries:
         name = str(entry.target)
         owned = name in owned_paths
@@ -253,6 +256,13 @@ def build_plan(source: Path, revision: str, home: Path, state: Path, uninstall: 
         after = desired(entry, before, owned, name in initial, uninstall)
         if before != after:
             changes.append(Change(entry, before, after))
+    if str(retired.target) in owned_paths:
+        check_parents(retired.target, home)
+        before = inspect(retired.target)
+        snapshots.append([str(retired.target), fingerprint(before), None])
+        # A link the user has since replaced is theirs; leave it in place.
+        if before == Link(str(retired.source)):
+            changes.append(Change(retired, before, None))
     config_change = None
     if not uninstall:
         target = config / "dotfiles/config.toml"
@@ -274,7 +284,7 @@ def build_plan(source: Path, revision: str, home: Path, state: Path, uninstall: 
         snapshots.append([str(target), fingerprint(current), digest(template)])
         if current != after_config:
             config_change = ConfigChange(target, current, after_config)
-    ownership = ownership_record(source, paths, initial)
+    ownership = ownership_record(source, paths, [p for p in initial if p in paths])
     identity = digest(
         encoded([revision, digest(ownership), fingerprint(ledger), uninstall, snapshots])
     )

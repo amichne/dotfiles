@@ -46,8 +46,9 @@ The [repository instructions](docs/repository.md) define ownership and the local
 Credentials, sessions, caches, and machine overrides stay outside the public inventory.
 The source does not contain a Git identity or SSH signing key.
 
-[`AGENTS.md`](AGENTS.md) is the user-scoped agent guidance; `~/.codex/AGENTS.md`
-and `~/.claude/CLAUDE.md` link to it. It routes prose to
-[writing preferences](docs/writing.md) and software work to
-[Slopsentral](https://github.com/amichne/slopsentral), which owns development
-standards, detailed procedures, and validators. The checkout keeps maintenance commands in `scripts/`, tests in `tests/`, and guides in `docs/`.
+This checkout ships no agent guidance. [Slopsentral](https://github.com/amichne/slopsentral)
+delivers agent conduct, development standards, procedures, and validators to
+every harness, and `~/.config/slopsentral/instructions.md` holds personal
+instructions. [`AGENTS.md`](AGENTS.md) only routes agents that change this
+checkout to the [repository guide](docs/repository.md). The checkout keeps
+maintenance commands in `scripts/`, tests in `tests/`, and guides in `docs/`.

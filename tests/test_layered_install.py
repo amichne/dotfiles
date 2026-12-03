@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -136,7 +138,7 @@ def test_empty_home_install_round_trip(installation: Installation) -> None:
     assert editor.readlink() == installation.source / ".config/nvim/init.lua"
     command = home / ".local/bin/dotfiles"
     assert command.readlink() == installation.source / ".local/bin/dotfiles"
-    assert (home / "AGENTS.md").readlink() == installation.source / "AGENTS.md"
+    assert not os.path.lexists(home / "AGENTS.md")
     config = home / ".config/ghostty/config.ghostty"
     theme = config.parent / "themes/Neon Arcade"
     assert theme.readlink() == installation.source / ".config/ghostty/themes/Neon Arcade"
@@ -328,6 +330,40 @@ def test_apply_rechecks_before_changing_any_hook(installation: Installation, kin
     elif kind == "stale-hook":
         assert (home / ".zshenv").read_text() == "# changed since preview\n"
         assert not (config / "starship.toml").is_symlink()
+
+
+def legacy_guidance_layer(installation: Installation, target: Path) -> None:
+    """Rewrite the ledger as the earlier layer that also linked ~/AGENTS.md."""
+    home = installation.home.path
+    ledger = home / ".local/state/dotfiles-install/layered.json"
+    record = json.loads(ledger.read_text())
+    guidance = str(home / "AGENTS.md")
+    record["targets"].append(guidance)
+    record["created"].append(guidance)
+    _ = ledger.write_text(json.dumps(record, sort_keys=True, ensure_ascii=True) + "\n")
+    (home / "AGENTS.md").symlink_to(target)
+
+
+def test_upgrade_removes_the_retired_guidance_link(installation: Installation) -> None:
+    home = installation.home.path
+    installation.apply()
+    legacy_guidance_layer(installation, installation.source / "AGENTS.md")
+    changes = cast(list[dict[str, object]], installation.plan()["changes"])
+    assert [change["path"] for change in changes] == [str(home / "AGENTS.md")]
+    installation.apply()
+    assert not os.path.lexists(home / "AGENTS.md")
+    assert installation.plan()["changes"] == []
+
+
+def test_upgrade_keeps_a_replaced_guidance_link(installation: Installation) -> None:
+    home = installation.home.path
+    installation.apply()
+    personal = home / "my-agents.md"
+    _ = personal.write_text("# personal\n")
+    legacy_guidance_layer(installation, personal)
+    installation.apply()
+    assert (home / "AGENTS.md").readlink() == personal
+    assert installation.plan()["changes"] == []
 
 
 def test_uninstall_preserves_replaced_link(installation: Installation) -> None:
