@@ -193,5 +193,6 @@ A live Pi session must load the extension before it can call Kast tools.
 
 The [archived Ayi repository](https://github.com/amichne/ayi) contains the former `ayi` task commands and installer.
 
-`~/AGENTS.md` routes agents to the shared engineering rules.
+The Slopsentral Pi package delivers the shared agent conduct and
+`~/.config/slopsentral/instructions.md`.
 Keep private Pi instructions and package-managed extensions outside the public inventory.

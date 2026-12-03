@@ -129,12 +129,6 @@ def test_migrate_preserves_other_files_and_archives_git(migration: Installation)
             "source": str(migration.source / ".local/bin/dotfiles"),
             "block": None,
         },
-        {
-            "path": str(home.path / "AGENTS.md"),
-            "operation": "link",
-            "source": str(migration.source / "AGENTS.md"),
-            "block": None,
-        },
         {"path": str(home.path / ".config/dotfiles/config.toml"), "operation": "reconcile"},
     ]
     migration.apply()

@@ -33,7 +33,9 @@ Read the plan, then apply it with the printed ID.
 | `nvim/init.lua` in the same configuration directory | A link loads the editor setup and colorscheme from the checkout. |
 | `dotfiles/config.toml` in the same configuration directory | An editable file with the defaults for `ai` and `$A`. |
 | `~/.local/bin/dotfiles` | A link to the checkout command, so `dotfiles update` works outside an interactive shell. |
-| `~/AGENTS.md` | A link to the checkout's user-scoped agent guidance. |
+
+Earlier layers also linked `~/AGENTS.md` to the checkout. The installer removes
+that link while it still points at the checkout, and leaves a replaced one in place.
 
 ## Update the checkout
 

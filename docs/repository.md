@@ -6,8 +6,9 @@ When writing prose for this repository, use its [writing guide](writing.md).
 
 ## Owners
 
-- `AGENTS.md` owns the user-scoped instructions. `~/.codex/AGENTS.md` and
-  `~/.claude/CLAUDE.md` are private symlinks to `~/AGENTS.md`.
+- `AGENTS.md` routes agents that change this checkout to this guide. Slopsentral
+  delivers user-scoped agent guidance, and `~/.config/slopsentral/instructions.md`
+  holds personal instructions outside the tracked inventory.
 - `docs/` holds the guides. Put maintenance commands in `scripts/` and their tests in `tests/`.
   The root `Dockerfile` defines the disposable test environment.
 - `.gitignore` owns the default-deny public inventory.
@@ -21,7 +22,7 @@ When writing prose for this repository, use its [writing guide](writing.md).
   `scripts/update.py` fast-forwards a clean `main` and applies the layer from the new revision.
 - Root `install.sh` starts the ordinary-checkout setup. The manifest in
   `scripts/layered.py` owns the three Zsh hooks, Git include, Starship and Neovim links, and Ghostty theme selection.
-  It also links `~/.local/bin/dotfiles` and `~/AGENTS.md` to the checkout.
+  It also links `~/.local/bin/dotfiles` to the checkout and removes the retired `~/AGENTS.md` link.
 - `scripts/install.py` previews and applies the layer and its removal.
   `migration.py` converts the supported legacy HOME revision.
 - `.pi` contains public Pi resources. `.local/bin/ai` owns text requests to the native AI providers.

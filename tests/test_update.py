@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -76,7 +77,7 @@ def test_apply_fast_forwards_and_installs_the_command_link(checkout: Checkout) -
     assert git(checkout.home, checkout.source, "rev-parse", "HEAD").stdout.strip() == published
     command = checkout.home.path / ".local/bin/dotfiles"
     assert command.readlink() == checkout.source / ".local/bin/dotfiles"
-    assert (checkout.home.path / "AGENTS.md").readlink() == checkout.source / "AGENTS.md"
+    assert not os.path.lexists(checkout.home.path / "AGENTS.md")
     # The installed link resolves to its checkout.
     current = checkout.home.run(str(command), "update")
     assert current.returncode == 0, current.stderr
