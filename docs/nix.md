@@ -93,6 +93,10 @@ sudo nix run nix-darwin/master#darwin-rebuild -- switch \
   --override-input host "path:$DOTFILES_HOST"
 ```
 
+nix-darwin manages `/etc/zshenv`, `/etc/zshrc`, and `/etc/bashrc`.
+If the first switch stops because one of them has unrecognized content, such as the Nix installer's hook,
+rename it as the message says, for example `sudo mv /etc/zshrc /etc/zshrc.before-nix-darwin`, and run the switch again.
+
 Later runs use `sudo darwin-rebuild switch` with the same arguments.
 Roll back with `sudo darwin-rebuild --rollback`.
 
