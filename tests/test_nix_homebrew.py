@@ -9,6 +9,7 @@ from typing import cast
 
 ROOT = Path(__file__).resolve().parents[1]
 ENTRY = re.compile(r'^(brew|cask) "([^"]+)"(?: if OS\.mac\?)?(?:\s+#.*)?$')
+SETS = ("core", "development")
 
 
 class Kind(Enum):
@@ -44,47 +45,37 @@ def parse_brewfile(path: Path) -> frozenset[Package]:
     return frozenset(packages)
 
 
-def parse_inventory_set(raw: object, label: str) -> frozenset[Package]:
-    assert isinstance(raw, dict), f"{label} must be an object"
-    fields = cast(dict[str, object], raw)
-    assert set(fields) == {"brews", "casks"}, f"{label} must hold exactly brews and casks"
-    packages: set[Package] = set()
-    for field, kind in (("brews", Kind.BREW), ("casks", Kind.CASK)):
-        names = fields[field]
-        assert isinstance(names, list), f"{label}.{field} must be a list"
-        for name in cast(list[object], names):
-            assert isinstance(name, str), f"{label}.{field} must hold strings"
-            packages.add(Package(kind, name))
-    return frozenset(packages)
+def load_object(name: str) -> dict[str, object]:
+    raw = cast(object, json.loads((ROOT / "nix" / name).read_text()))
+    assert isinstance(raw, dict), f"{name} must be an object"
+    data = cast(dict[str, object], raw)
+    assert set(data) == set(SETS), f"{name} must hold exactly {SETS}"
+    return data
 
 
-def load_inventory() -> dict[str, object]:
-    raw = cast(object, json.loads((ROOT / "nix/homebrew.json").read_text()))
-    assert isinstance(raw, dict)
-    inventory = cast(dict[str, object], raw)
-    assert set(inventory) == {"taps", "core", "development"}
-    return inventory
+def formulae(label: str) -> frozenset[Package]:
+    """Former Homebrew formula names, each mapped to one nixpkgs attribute."""
+    mapping = load_object("packages.json")[label]
+    assert isinstance(mapping, dict), f"packages.json {label} must be an object"
+    names = cast(dict[str, object], mapping)
+    for brew, attribute in names.items():
+        assert isinstance(attribute, str) and attribute, f"{brew} needs a nixpkgs attribute"
+    return frozenset(Package(Kind.BREW, name) for name in names)
+
+
+def casks(label: str) -> frozenset[Package]:
+    listed = load_object("homebrew.json")[label]
+    assert isinstance(listed, list), f"homebrew.json {label} must be a list"
+    names = cast(list[object], listed)
+    assert all(isinstance(name, str) for name in names)
+    return frozenset(Package(Kind.CASK, cast(str, name)) for name in names)
 
 
 def test_nix_core_inventory_matches_brewfile() -> None:
-    inventory = load_inventory()
-    assert parse_inventory_set(inventory["core"], "core") == parse_brewfile(ROOT / "Brewfile")
+    assert formulae("core") | casks("core") == parse_brewfile(ROOT / "Brewfile")
 
 
 def test_nix_development_inventory_matches_brewfile_development() -> None:
-    inventory = load_inventory()
-    assert parse_inventory_set(inventory["development"], "development") == parse_brewfile(
+    assert formulae("development") | casks("development") == parse_brewfile(
         ROOT / "Brewfile.development"
     )
-
-
-def test_every_qualified_formula_has_its_tap_declared() -> None:
-    inventory = load_inventory()
-    taps = inventory["taps"]
-    assert isinstance(taps, list)
-    declared = set(cast(list[object], taps))
-    for label in ("core", "development"):
-        for package in parse_inventory_set(inventory[label], label):
-            parts = package.name.split("/")
-            if len(parts) == 3:
-                assert f"{parts[0]}/{parts[1]}" in declared, package.name

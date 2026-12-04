@@ -2,7 +2,7 @@
 
 The flake builds a macOS system with nix-darwin and Home Manager from inputs pinned in `flake.lock`.
 The same lock and host file produce the same system closure.
-This is step 1 of the migration: the flake declares the Homebrew inventory, and the layered installer still owns HOME files.
+Command-line tools come from nixpkgs. Homebrew installs only the `kotlin-lsp` cask. The layered installer still owns HOME files.
 
 ## Layout
 
@@ -10,9 +10,21 @@ This is step 1 of the migration: the flake declares the Homebrew inventory, and 
   `default` reads your host file. `ci` uses the fixture in `nix/host/ci` and is never activated.
 - `nix/host.nix` parses a host file into `user`, `home`, `platform`, and `development`.
   A missing or invalid field fails evaluation with a named error, such as `MISSING_HOST_USER`.
-- `nix/darwin.nix` sets the primary user and declares Homebrew taps, formulae, and casks.
-- `nix/homebrew.json` holds the Homebrew inventory. `tests/test_nix_homebrew.py` fails when it differs from `Brewfile` or `Brewfile.development`.
-- `nix/home.nix` is the Home Manager module. It manages no HOME files yet.
+- `nix/darwin.nix` sets the primary user, the system Zsh files, the Zsh plugin root, and the Homebrew casks.
+  Unfree packages are allowed by name only.
+- `nix/packages.json` maps each former Homebrew formula to its nixpkgs attribute. `nix/home.nix` installs them in the Home Manager profile.
+- `nix/homebrew.json` lists the casks that nixpkgs does not provide.
+  `tests/test_nix_homebrew.py` fails when the two files differ from `Brewfile` or `Brewfile.development`.
+- `nix/checks.nix` builds a check that every declared command, both Zsh plugins, and the Zsh completion directory exist in the built system.
+
+## Shell paths
+
+nix-darwin writes `/etc/zshenv`, which sets `NIX_PROFILES` and `ZSH_PLUGIN_ROOT` for every Zsh.
+The system Zsh files skip completion and the prompt; `.zshrc` owns both.
+`.zprofile` orders `PATH` as Nix profiles, Homebrew, `~/.local/bin`, then mise shims.
+`.zshrc` searches the Nix profiles' `share` directories before the Homebrew and system ones.
+
+To make the Nix Zsh your login shell, run `chsh -s /run/current-system/sw/bin/zsh` once after the first switch.
 
 ## Create the host file
 
@@ -24,7 +36,7 @@ Create a directory outside the checkout with a `default.nix`:
   user = "your-short-user-name";
   home = "/Users/your-short-user-name";
   platform = "aarch64-darwin"; # or "x86_64-darwin"
-  development = true; # also install Brewfile.development
+  development = true; # also install the development tools
 }
 ```
 
@@ -63,7 +75,8 @@ Set `homebrew.onActivation.cleanup` to `"check"` after every installed package i
 
 `nix flake check --no-build --override-input host path:./nix/host/ci` evaluates every system with the fixture host.
 Without a host, the check fails with `MISSING_HOST`.
-The `Nix` workflow builds `darwinConfigurations.ci.system` on a macOS runner and confirms that the unset host fails with `MISSING_HOST`.
+The `Nix` workflow runs the same check with builds on a macOS runner, which builds the fixture system and `checks.aarch64-darwin.layout`.
+It also confirms that the unset host fails with `MISSING_HOST`.
 
 ## Update inputs
 

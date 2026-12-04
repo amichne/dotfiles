@@ -207,6 +207,24 @@ def test_login_shell_only_prepares_paths(home: Home) -> None:
     assert not log.exists()
 
 
+def test_login_prefers_nix_profiles_then_brew_to_local_links(home: Home) -> None:
+    # NIX_PROFILES is whitespace-separated, lowest priority first.
+    profiles = [home.path.parent / "nix-low", home.path.parent / "nix-high"]
+    for profile in profiles:
+        (profile / "bin").mkdir(parents=True)
+        (profile / "bin/uv").symlink_to(home.tools / "uv")
+    home.env["NIX_PROFILES"] = " ".join(str(p) for p in profiles)
+    brew_bin = Path(home.env["HOMEBREW_PREFIX"]) / "bin"
+    (brew_bin / "uv").symlink_to(home.tools / "uv")
+    (brew_bin / "brew-only").symlink_to("/usr/bin/true")
+    (home.path / ".local/bin/uv").symlink_to(home.tools / "uv")
+    result = home.run("/bin/zsh", "-dlc", "whence -p uv brew-only")
+    assert result.stdout.splitlines() == [
+        str(profiles[1] / "bin/uv"),
+        str(brew_bin / "brew-only"),
+    ]
+
+
 def test_login_prefers_brew_to_an_old_local_shim(home: Home) -> None:
     brew_bin = Path(home.env["HOMEBREW_PREFIX"]) / "bin"
     (brew_bin / "uv").symlink_to(home.tools / "uv")

@@ -62,7 +62,13 @@ unset _shell_source_root _shell_function_dirs _shell_functions _shell_function
 # Explicitly generated completions take precedence; startup never regenerates them.
 _shell_completion_dir="${XDG_CACHE_HOME:-$HOME/.cache}/austincomplete/zsh"
 fpath=("$_shell_completion_dir" $fpath)
-for _shell_share in /opt/homebrew/share /usr/local/share /home/linuxbrew/.linuxbrew/share /usr/share; do
+# Nix profiles first, highest priority first, then package-manager and system roots.
+typeset -a _shell_shares
+for _shell_share in ${=NIX_PROFILES-}; do
+    _shell_shares=("$_shell_share/share" $_shell_shares)
+done
+_shell_shares+=(/opt/homebrew/share /usr/local/share /home/linuxbrew/.linuxbrew/share /usr/share)
+for _shell_share in "${_shell_shares[@]}"; do
     for _shell_dir in "$_shell_share/zsh/site-functions" "$_shell_share/zsh-completions"; do
         [[ ! -d $_shell_dir ]] || fpath+=("$_shell_dir")
     done
@@ -206,7 +212,7 @@ ZSH_AUTOSUGGEST_STRATEGY=(history)
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
 for _shell_plugin in zsh-autosuggestions zsh-syntax-highlighting; do
     _shell_plugin_file=''
-    for _shell_share in ${ZSH_PLUGIN_ROOT:+"$ZSH_PLUGIN_ROOT"} /opt/homebrew/share /usr/local/share /home/linuxbrew/.linuxbrew/share /usr/share; do
+    for _shell_share in ${ZSH_PLUGIN_ROOT:+"$ZSH_PLUGIN_ROOT"} "${_shell_shares[@]}"; do
         if [[ -r $_shell_share/$_shell_plugin/$_shell_plugin.zsh ]]; then
             _shell_plugin_file=$_shell_share/$_shell_plugin/$_shell_plugin.zsh
             break
@@ -226,6 +232,6 @@ for _shell_plugin in zsh-autosuggestions zsh-syntax-highlighting; do
         _SHELL_CONFIG_RESULT=127
     fi
 done
-unset _shell_share _shell_dir _shell_plugin _shell_plugin_file
+unset _shell_share _shell_shares _shell_dir _shell_plugin _shell_plugin_file
 (( _SHELL_CONFIG_RESULT != 0 )) || typeset -g _SHELL_CONFIG_LOADED=1
 return "$_SHELL_CONFIG_RESULT"

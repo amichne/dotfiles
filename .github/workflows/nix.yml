@@ -27,8 +27,8 @@ jobs:
       # needs a host; the fixture supplies one.
       - name: Check the flake and its lock
         run: nix flake check --no-build --override-input host path:./nix/host/ci
-      - name: Build the fixture system without activating it
-        run: nix build --no-link --print-out-paths .#darwinConfigurations.ci.system
+      - name: Build the fixture system and its layout checks without activating them
+        run: nix flake check --override-input host path:./nix/host/ci
       - name: Confirm the unset host fails with its named error
         run: |
           if output=$(nix eval --raw .#darwinConfigurations.default.system.drvPath 2>&1); then

@@ -1,10 +1,20 @@
-{ lib, hostConfig, ... }:
+{
+  lib,
+  pkgs,
+  hostConfig,
+  ...
+}:
 let
-  inventory = lib.importJSON ./homebrew.json;
-  sets = [ inventory.core ] ++ lib.optional hostConfig.development inventory.development;
+  casks = lib.importJSON ./homebrew.json;
 in
 {
   nixpkgs.hostPlatform = hostConfig.platform;
+  # Allow each unfree package by name; any other unfree package fails evaluation.
+  nixpkgs.config.allowUnfreePredicate =
+    package:
+    builtins.elem (lib.getName package) [
+      "acli"
+    ];
 
   # The Determinate installer owns the Nix daemon and /etc/nix/nix.conf.
   nix.enable = false;
@@ -15,8 +25,31 @@ in
 
   users.users.${hostConfig.user}.home = hostConfig.home;
 
-  # Step 1 keeps Homebrew as the installer and moves its inventory here.
-  # Cleanup stays off until every installed package is declared.
+  # nix-darwin writes /etc/zshenv so every Zsh sees the Nix profiles. The
+  # personal .zshrc owns completion and the prompt, so the system files skip them.
+  programs.zsh = {
+    enable = true;
+    enableCompletion = false;
+    enableBashCompletion = false;
+    promptInit = "";
+  };
+  environment.shells = [ pkgs.zsh ];
+  # Link package completions into the per-user profile for fpath.
+  environment.pathsToLink = [ "/share/zsh" ];
+  # .zshrc reads both plugins from this root before any other location.
+  environment.variables.ZSH_PLUGIN_ROOT = "${pkgs.linkFarm "zsh-plugins" [
+    {
+      name = "zsh-autosuggestions";
+      path = "${pkgs.zsh-autosuggestions}/share/zsh-autosuggestions";
+    }
+    {
+      name = "zsh-syntax-highlighting";
+      path = "${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting";
+    }
+  ]}";
+
+  # Homebrew installs only what nixpkgs does not provide. Cleanup stays off
+  # until every installed package is declared.
   homebrew = {
     enable = true;
     onActivation = {
@@ -24,9 +57,7 @@ in
       upgrade = false;
       cleanup = "none";
     };
-    taps = inventory.taps;
-    brews = lib.concatMap (set: set.brews) sets;
-    casks = lib.concatMap (set: set.casks) sets;
+    casks = casks.core ++ lib.optionals hostConfig.development casks.development;
   };
 
   home-manager = {
@@ -34,6 +65,7 @@ in
     useUserPackages = true;
     # Home Manager moves an unmanaged file aside instead of failing activation.
     backupFileExtension = "before-nix";
+    extraSpecialArgs = { inherit hostConfig; };
     users.${hostConfig.user} = import ./home.nix;
   };
 }
