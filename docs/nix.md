@@ -61,7 +61,8 @@ Set `homebrew.onActivation.cleanup` to `"check"` after every installed package i
 
 ## Check
 
-`nix flake check --no-build` evaluates the flake.
+`nix flake check --no-build --override-input host path:./nix/host/ci` evaluates every system with the fixture host.
+Without a host, the check fails with `MISSING_HOST`.
 The `Nix` workflow builds `darwinConfigurations.ci.system` on a macOS runner and confirms that the unset host fails with `MISSING_HOST`.
 
 ## Update inputs
