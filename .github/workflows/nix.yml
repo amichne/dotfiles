@@ -1,0 +1,39 @@
+name: Nix
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nix-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  darwin:
+    name: Build darwin system
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/determinate-nix-action@dc616ff0f765e3d16f5719801515cdfbddd37cd2 # v3.24.4
+      - name: Check the flake and its lock
+        run: nix flake check --no-build
+      - name: Build the fixture system without activating it
+        run: nix build --no-link --print-out-paths .#darwinConfigurations.ci.system
+      - name: Confirm the unset host fails with its named error
+        run: |
+          if output=$(nix eval --raw .#darwinConfigurations.default.system.drvPath 2>&1); then
+            echo "expected MISSING_HOST, evaluation succeeded" >&2
+            exit 1
+          fi
+          case "$output" in
+            *MISSING_HOST:*) echo "MISSING_HOST reported" ;;
+            *) echo "$output" >&2; exit 1 ;;
+          esac
