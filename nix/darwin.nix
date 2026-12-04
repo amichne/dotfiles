@@ -1,6 +1,7 @@
 {
   lib,
   pkgs,
+  inputs,
   hostConfig,
   ...
 }:
@@ -65,7 +66,7 @@ in
     useUserPackages = true;
     # Home Manager moves an unmanaged file aside instead of failing activation.
     backupFileExtension = "before-nix";
-    extraSpecialArgs = { inherit hostConfig; };
+    extraSpecialArgs = { inherit inputs hostConfig; };
     users.${hostConfig.user} = import ./home.nix;
   };
 }

@@ -2,7 +2,31 @@
 
 The flake builds a macOS system with nix-darwin and Home Manager from inputs pinned in `flake.lock`.
 The same lock and host file produce the same system closure.
-Command-line tools come from nixpkgs. Homebrew installs only the `kotlin-lsp` cask. The layered installer still owns HOME files.
+Command-line tools come from nixpkgs, and Home Manager owns the HOME entries this repository provides. Homebrew installs only the `kotlin-lsp` cask.
+
+## HOME entries
+
+Each entry links into the flake's store copy of this checkout, so it changes only when you switch to a new revision.
+
+| Entry | Source |
+|---|---|
+| `~/.zshenv`, `~/.zprofile`, `~/.zshrc` | the files of the same name |
+| `~/.local/bin/dotfiles` | `.local/bin/dotfiles` |
+| `~/.config/git/config` | an include of `.config/git/config` |
+| `~/.config/starship.toml`, `~/.config/nvim/init.lua` | the files of the same name |
+| `~/.config/ghostty/config.ghostty` | the Neon Arcade theme, the cursor shader, and an optional `config.local` |
+| `~/.config/ghostty/themes/Neon Arcade` | the theme file |
+| `~/.pi/agent/…` | each file under `.pi/agent` |
+| `~/.gradle/init.d/cache-retention.init.gradle.kts` | the file of the same name |
+
+Machine-specific settings stay outside the store:
+
+- `~/.zshenv.local` for every shell, `~/.zprofile.local` for path additions, and `~/.zshrc.local` for interactive shells.
+- `~/.gitconfig` for the Git identity and private settings.
+- `~/.config/ghostty/config.local` for Ghostty.
+
+On the first switch, Home Manager renames an existing file that it would replace to `<name>.before-nix`.
+Move any personal lines from those copies into the files above.
 
 ## Layout
 

@@ -15,3 +15,6 @@ for _shell_brew in ${HOMEBREW_PREFIX:+"$HOMEBREW_PREFIX"} /opt/homebrew /home/li
 done
 path=($_shell_managed "$HOME/.local/bin" "${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims" $path)
 unset _shell_brew _shell_profile _shell_managed
+
+# Machine-specific path additions; they take precedence over the entries above.
+[[ ! -r ${ZDOTDIR:-$HOME}/.zprofile.local ]] || source "${ZDOTDIR:-$HOME}/.zprofile.local"
