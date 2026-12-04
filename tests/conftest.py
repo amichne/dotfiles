@@ -67,7 +67,6 @@ def home(tmp_path: Path, public_files: tuple[tuple[str, bytes, int], ...]) -> Ho
     path.mkdir()
     selected = (
         ".gitignore",
-        "Brewfile",
         ".zshrc",
         ".zshenv",
         ".zprofile",

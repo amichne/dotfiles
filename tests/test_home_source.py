@@ -71,8 +71,6 @@ def test_repository_contains_only_current_source_owners() -> None:
     )
     roots = {Path(p).parts[0] for p in result.stdout.split("\0") if p and (ROOT / p).exists()}
     assert roots == {
-        "Brewfile",
-        "install.sh",
         ".agents",
         ".config",
         ".github",
@@ -84,7 +82,6 @@ def test_repository_contains_only_current_source_owners() -> None:
         ".zprofile",
         ".zshenv",
         ".zshrc",
-        "Brewfile.development",
         "Dockerfile",
         "README.md",
         "docs",

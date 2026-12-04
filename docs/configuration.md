@@ -1,75 +1,28 @@
 # Configuration
 
-`.zprofile` puts Homebrew before old mise shims and their links in `~/.local/bin`.
+`.zprofile` orders `PATH` as Nix profiles, Homebrew, `~/.local/bin`, then mise shims.
 `.zshrc` adds interactive history, completion, key bindings, and tool integrations.
 It reads an optional `.zshrc.local` before tool initialization.
-That file remains private.
+`.zshenv.local` and `.zprofile.local` hold machine-specific environment and path additions.
+These files remain private.
 
 ## Install tools
 
-The checkout's `Brewfile` supplies the interactive shell, Git helpers, prompt, and setup tools.
-It includes Gum, DiffNav, and its Delta renderer. The explicit Delta entry permits independent updates.
-Mise manages the Temurin JDK and Kotlin compiler pins in `.config/mise/config.toml`.
-Homebrew tools follow their formula versions.
+Nix installs every tool from the nixpkgs revision pinned in `flake.lock`.
+`nix/packages.json` lists them by nixpkgs attribute: `core` for every machine and
+`development` for the editor language servers, jq, and the Atlassian CLI.
+The core set includes the Temurin 25 JDK and the Kotlin compiler; nix-darwin sets `JAVA_HOME`.
+Homebrew installs only the `kotlin-lsp` cask, which nixpkgs does not provide.
+Read [Nix system configuration](nix.md) to apply, update, or roll back.
 
-From a fresh checkout with Homebrew on `PATH`, install the core formulae.
+To add a tool, add its nixpkgs attribute to `nix/packages.json` and its command to `nix/checks.nix`.
+An unknown attribute fails evaluation. An unfree package also needs its name in
+`nixpkgs.config.allowUnfreePredicate` in `nix/darwin.nix`.
 
-```sh
-brew bundle install --file Brewfile --no-upgrade
-```
-
-For a later update, run `brew update` and then `brew bundle install --file Brewfile`.
-Use `brew bundle check --file Brewfile` to see whether every selected formula is current.
-
-If uv needs a Python interpreter, run `uv python install 3.12`.
-With uv and Python 3.12 or 3.13 available, preview or apply setup from the checkout.
-
-```sh
-./.local/bin/setup-tools                  # Offline preview
-./.local/bin/setup-tools --apply --strict # Install missing tools, then report failures
-```
-
-The script accepts literal `brew "name"` and `cask "name"` declarations in the core Brewfile.
-It skips installed Brew packages and installs the two pinned toolchains through mise.
-The existing `mise run setup:plan`, `setup`, and `setup:strict` tasks call the same script.
-The shell uses the checkout as its global mise configuration. Projects can still select their own versions.
-To use a personal global config, set `MISE_GLOBAL_CONFIG_FILE` before the checkout's Zsh environment hook.
-
-For the optional editor language servers, jq, and Atlassian CLI, run
-`brew bundle install --file Brewfile.development --no-upgrade`.
-Atlassian supplies ACLI through its own tap. Homebrew can request trust for that formula.
-On macOS this bundle includes the Kotlin language server for Neovim.
-
-A failed install, missing provider, or timeout produces an explicit item outcome
-and retry command. Other items still run. The final report says `partial`, not
-`complete`, when any item has an issue. Best-effort mode returns 0 for that partial
-result so a larger setup can continue; use strict mode when completeness must
-block the caller. Invalid configuration returns 2 before any install.
-Cancellation stops immediately and returns nonzero. Each provider command has a
-15-minute timeout; timed-out process groups are stopped before continuing.
-A partial package-manager change is not rolled back.
-
-The installer is also available directly, from any directory:
-
-```sh
-setup-tools --json                         # One JSON inventory report on stdout
-setup-tools --apply --provider brew        # Brew only; rerun safely after repair
-setup-tools --apply --strict --timeout 1800 # Allow 30 minutes per provider command
-```
-
-`--config` selects an inventory explicitly. Otherwise the script uses
-`MISE_GLOBAL_CONFIG_FILE`, then the config in the checkout that contains the script.
-An installation directly under HOME uses `${XDG_CONFIG_HOME:-$HOME/.config}/mise/config.toml` as its fallback.
-Provider diagnostics go to stderr; failed commands show at most their last 2,000
-output bytes. JSON reports contain `status`, `config`, `remaining`,
-`missingProviders`, and `items` with target, outcome, command, retry command, and
-native failure code when available. For example, an unavailable Brew executable
-produces `outcome: "missing-provider"` and an overall `status: "partial"`.
-Argument parsing errors use standard argparse stderr and exit 2.
-
-Shell startup initializes mise offline. On systems without Homebrew, install the shell tools through the system package manager.
-Use `--provider mise` for the JDK and Kotlin compiler.
-`ZSH_PLUGIN_ROOT` can select the system directory for the two Zsh plugins.
+mise no longer installs global tools. `.config/mise/config.toml` keeps its offline settings,
+and projects can still pin their own versions in a `mise.toml`.
+Shell startup initializes mise offline.
+`ZSH_PLUGIN_ROOT` selects the directory for the two Zsh plugins; nix-darwin sets it.
 
 ## Managed Zsh completions
 

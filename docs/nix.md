@@ -34,12 +34,16 @@ Move any personal lines from those copies into the files above.
   `default` reads your host file. `ci` uses the fixture in `nix/host/ci` and is never activated.
 - `nix/host.nix` parses a host file into `user`, `home`, `platform`, and `development`.
   A missing or invalid field fails evaluation with a named error, such as `MISSING_HOST_USER`.
-- `nix/darwin.nix` sets the primary user, the system Zsh files, the Zsh plugin root, and the Homebrew casks.
+- `nix/darwin.nix` sets the primary user, the system Zsh files, the Zsh plugin root, `JAVA_HOME`, and the Homebrew casks.
   Unfree packages are allowed by name only.
-- `nix/packages.json` maps each former Homebrew formula to its nixpkgs attribute. `nix/home.nix` installs them in the Home Manager profile.
+- `nix/packages.json` lists the nixpkgs attributes to install: `core` always, `development` when the host enables it.
+  `nix/home.nix` installs them in the Home Manager profile.
 - `nix/homebrew.json` lists the casks that nixpkgs does not provide.
-  `tests/test_nix_homebrew.py` fails when the two files differ from `Brewfile` or `Brewfile.development`.
-- `nix/checks.nix` builds a check that every declared command, both Zsh plugins, and the Zsh completion directory exist in the built system.
+- `nix/home.nix` also links the HOME entries below.
+- `nix/checks.nix` builds a check over the fixture system:
+  - every declared command, both Zsh plugins, the completion directory, and `JAVA_HOME` exist
+  - each HOME link resolves into one source tree
+  - an interactive Zsh started from the built HOME reports no startup failure
 
 ## Shell paths
 
@@ -88,6 +92,10 @@ sudo nix run nix-darwin/master#darwin-rebuild -- switch \
   --flake "$HOME/dotfiles#default" \
   --override-input host "path:$DOTFILES_HOST"
 ```
+
+nix-darwin manages `/etc/zshenv`, `/etc/zshrc`, and `/etc/bashrc`.
+If the first switch stops because one of them has unrecognized content, such as the Nix installer's hook,
+rename it as the message says, for example `sudo mv /etc/zshrc /etc/zshrc.before-nix-darwin`, and run the switch again.
 
 Later runs use `sudo darwin-rebuild switch` with the same arguments.
 Roll back with `sudo darwin-rebuild --rollback`.

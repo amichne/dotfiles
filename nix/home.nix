@@ -12,9 +12,9 @@ let
   source = inputs.self;
   from = path: "${source}/${path}";
 
-  # Keys are the former Homebrew names; values are nixpkgs attributes.
+  # nixpkgs attribute names; an unknown name fails evaluation.
   inventory = lib.importJSON ./packages.json;
-  select = set: map (name: pkgs.${name}) (builtins.attrValues set);
+  select = map (name: pkgs.${name});
 
   # Pi writes its own state beside these files, so each public file is linked
   # on its own instead of the whole directory.

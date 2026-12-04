@@ -97,7 +97,7 @@ The tool paths also load in new non-interactive Bash login shells inside this ch
 Amp snapshots successful setup for reuse by fresh orbs.
 An exact snapshot skips setup; a stale snapshot reruns it against the updated checkout.
 `.agents/resume` does no work because this repository needs no services or authentication.
-Both scripts use the container's toolchain independently of the personal Brewfile and mise pins.
+Both scripts use the container's toolchain independently of the Nix package set.
 Setup refuses to run on macOS or from the installed HOME.
 No secrets, pre-clone script, pre-setup script, or supervised services are required.
 
@@ -151,10 +151,11 @@ Docker limits each container to two CPUs, 2 GiB of memory, and 256 processes.
 The runtime tests examine these protections, network isolation, and the fresh Git index.
 They skip outside the container.
 
-The gate checks the checkout installer, migration, worktree commands, shell startup, and prompt logic.
+The gate checks worktree commands, shell startup, and prompt logic.
 It also checks syntax, types, data files, and docs.
 Shell fixtures supply bounded substitutes for external integrations.
 This setup does not establish macOS behavior, real service access, or a complete interactive desktop session.
+The `Nix` workflow covers the macOS build: it builds the fixture system and starts Zsh from the built HOME.
 Container isolation also depends on Docker and the host kernel.
 
 If the host process receives SIGKILL or loses power, cleanup cannot run.

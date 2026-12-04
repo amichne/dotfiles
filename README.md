@@ -1,41 +1,32 @@
 # Dotfiles
 
-Install the Zsh setup, Git aliases, Starship prompt, and Neon Arcade theme for Ghostty and Neovim from an ordinary checkout.
-Git, uv 0.12.9 or later, and Python 3.12 or 3.13 are needed.
+A Nix flake that builds this Mac's system and HOME: the Zsh setup, Git aliases, Starship prompt, Neovim, and the Neon Arcade theme for Ghostty.
+nix-darwin and Home Manager build it from inputs pinned in `flake.lock`, so the same lock and host file produce the same system.
+
+Install Nix with the [Determinate installer](https://docs.determinate.systems/), clone this repository to `~/dotfiles`, and create a host file outside it.
+Then apply:
 
 ```sh
-curl -fsSLo install-dotfiles.sh https://raw.githubusercontent.com/amichne/dotfiles/main/install.sh
-/bin/sh install-dotfiles.sh --bootstrap
+sudo nix run nix-darwin/master#darwin-rebuild -- switch \
+  --flake "$HOME/dotfiles#default" \
+  --override-input host "path:$DOTFILES_HOST"
 ```
 
-The bootstrap obtains the source in `~/dotfiles` and prints a plan.
-Review the destinations. Apply the plan with its printed ID.
-
-```sh
-~/dotfiles/install.sh --apply --expected-plan PLAN_ID
-```
-
-For an existing development checkout, run `./install.sh` to preview the same installation.
-Read [layered setup](docs/home.md#install-from-an-ordinary-checkout) for local overrides, prerequisites, recovery, and removal.
-For a clean bare HOME on `main` at `cbe207a`, preview the [migration](docs/home.md#migrate-a-bare-home) with `./install.sh --migrate`.
+Read [Nix system configuration](docs/nix.md) for the host file, previews, updates, and rollback.
 
 The source contains:
 
-- `.zshrc` and `.zprofile` for Zsh startup.
-- `.config/` for Atuin, mise, Neovim, Starship, Yazi, and the shell helpers.
+- `flake.nix`, `flake.lock`, and `nix/` for the system, packages, HOME entries, and checks.
+- `.zshenv`, `.zprofile`, and `.zshrc` for Zsh startup.
+- `.config/` for Atuin, Git, Ghostty, mise, Neovim, Starship, Yazi, and the shell helpers.
 - `.local/bin/keys` and `.local/bin/shell-prompt` for shortcuts and Git prompt context.
 - `.pi/agent/` for public Pi resources and the `/deepen` prompt rewrite command.
-- `.local/bin/dotfiles` to update the checkout and reclaim worktrees in explicitly named repositories.
-  The installer links it into `~/.local/bin`. Run `dotfiles update`, then `dotfiles update --apply`.
+- `.local/bin/dotfiles` to reclaim worktrees in explicitly named repositories.
 
-Use ordinary Git in the checkout to review, stage, and commit changes.
+Edit the checkout with ordinary Git, then run `darwin-rebuild switch` to apply a change.
 
 Use `ai` to prompt Codex, Copilot, or Claude from a CLI. Use `shell-prompt customize` to change the Starship Git status line.
-
-From the checkout, run `brew bundle install --file Brewfile --no-upgrade` for the core shell tools.
-With uv and Python available, `./.local/bin/setup-tools` previews setup.
-Use `./.local/bin/setup-tools --apply --strict` to install missing tools and the pinned JDK and Kotlin compiler.
-Read [configuration](docs/configuration.md#install-tools), [Pi setup](docs/pi.md), and [AI providers](docs/configuration.md#call-an-ai-provider-from-a-cli).
+Read [configuration](docs/configuration.md), [worktrees](docs/worktrees.md), [Pi setup](docs/pi.md), and [AI providers](docs/configuration.md#call-an-ai-provider-from-a-cli).
 Read [disposable containers](docs/testing.md) for the same isolated gate on local and cloud Docker workers.
 The [repository instructions](docs/repository.md) define ownership and the local gate:
 
@@ -44,7 +35,7 @@ The [repository instructions](docs/repository.md) define ownership and the local
 ```
 
 Credentials, sessions, caches, and machine overrides stay outside the public inventory.
-The source does not contain a Git identity or SSH signing key.
+The source does not contain a Git identity, SSH signing key, user name, or host name.
 
 This checkout ships no agent guidance. [Slopsentral](https://github.com/amichne/slopsentral)
 delivers agent conduct, development standards, procedures, and validators to
