@@ -58,12 +58,14 @@ pkgs.runCommand "dotfiles-layout-check" { } ''
     fail "Git config does not include the source aliases"
 
   # Start an interactive Zsh from the built HOME with only the built profile on PATH.
+  # -d skips the builder's /etc rc files, which can reset NIX_PROFILES; nix-darwin
+  # sets these variables from /etc/zshenv on a switched system.
   export HOME=$TMPDIR/home XDG_CONFIG_HOME=$TMPDIR/home/.config
   mkdir -p "$HOME"
   cp -R "$files/." "$HOME/"
   export ZDOTDIR=$HOME NIX_PROFILES="${home.home.path}" ZSH_PLUGIN_ROOT="${plugins}"
   export PATH=${pkgs.coreutils}/bin:/usr/bin:/bin TERM=dumb
-  ${pkgs.zsh}/bin/zsh -i -c 'print -r -- "result=$_SHELL_CONFIG_RESULT"' > result 2> errors || true
+  ${pkgs.zsh}/bin/zsh -d -i -c 'print -r -- "result=$_SHELL_CONFIG_RESULT"' > result 2> errors || true
   grep -qx 'result=0' result || { cat errors >&2; fail "interactive Zsh startup reported a failure"; }
   touch "$out"
 ''
