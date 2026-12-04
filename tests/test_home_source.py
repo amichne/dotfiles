@@ -94,6 +94,9 @@ def test_repository_contains_only_current_source_owners() -> None:
         "uv.lock",
         "zensical.toml",
         "AGENTS.md",
+        "flake.lock",
+        "flake.nix",
+        "nix",
     }
 
 

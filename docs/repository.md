@@ -15,7 +15,9 @@ When writing prose for this repository, use its [writing guide](writing.md).
 - `.zshenv`, `.zshrc`, and `.zprofile` own shell exports and startup;
   `.config/zsh/functions` owns the autoloaded functions.
 - `Brewfile` owns the core Homebrew tools. `Brewfile.development` lists optional developer tools.
-  `.config/mise/config.toml` pins the JDK and Kotlin compiler. `.local/bin/setup-tools` previews and installs the core inventory.
+  `.config/mise/config.toml` pins the JDK and Kotlin compiler.
+  `flake.nix`, `flake.lock`, and `nix/` own the nix-darwin system; `nix/homebrew.json`
+  must match both Brewfiles. Read [Nix system configuration](nix.md). `.local/bin/setup-tools` previews and installs the core inventory.
 - `.local/bin/keys` owns the shortcut browser; `.config/shell-prompt` owns Git
   prompt context.
 - `.local/bin/dotfiles` runs `update` and worktree reclaim from the checkout.

@@ -1,0 +1,36 @@
+{
+  "taps": ["atlassian/acli"],
+  "core": {
+    "brews": [
+      "uv",
+      "mise",
+      "git",
+      "gh",
+      "worktrunk",
+      "neovim",
+      "shellcheck",
+      "zsh",
+      "zsh-autosuggestions",
+      "zsh-completions",
+      "zsh-syntax-highlighting",
+      "atuin",
+      "zoxide",
+      "starship",
+      "node",
+      "ripgrep",
+      "fd",
+      "fzf",
+      "gum",
+      "bat",
+      "eza",
+      "yazi",
+      "diffnav",
+      "git-delta"
+    ],
+    "casks": []
+  },
+  "development": {
+    "brews": ["ty", "ruff", "biome", "codex-acp", "jq", "atlassian/acli/acli"],
+    "casks": ["kotlin-lsp"]
+  }
+}

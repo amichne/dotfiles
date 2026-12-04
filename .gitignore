@@ -3,6 +3,16 @@
 !/.gitignore
 !/.python-version
 !/Brewfile
+!/flake.nix
+!/flake.lock
+!/nix/
+!/nix/*.nix
+!/nix/homebrew.json
+!/nix/host/
+!/nix/host/unset/
+!/nix/host/unset/default.nix
+!/nix/host/ci/
+!/nix/host/ci/default.nix
 !/install.sh
 !/.zshrc
 !/.zshenv
@@ -15,6 +25,7 @@
 !/.github/workflows/
 !/.github/workflows/sandbox.yml
 !/.github/workflows/pages.yml
+!/.github/workflows/nix.yml
 !/.gradle/
 !/.gradle/init.d/
 !/.gradle/init.d/cache-retention.init.gradle.kts
@@ -93,6 +104,7 @@
 !/docs/configuration.md
 !/docs/home.md
 !/docs/index.md
+!/docs/nix.md
 !/docs/pi.md
 !/docs/repository.md
 !/docs/testing.md
