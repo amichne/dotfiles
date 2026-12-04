@@ -7,7 +7,7 @@
 !/flake.lock
 !/nix/
 !/nix/*.nix
-!/nix/homebrew.json
+!/nix/*.json
 !/nix/host/
 !/nix/host/unset/
 !/nix/host/unset/default.nix

@@ -44,6 +44,12 @@
         ci = mkDarwin fixture;
       };
 
-      checks.${fixture.platform}.ci = self.darwinConfigurations.ci.system;
+      checks.${fixture.platform} = {
+        ci = self.darwinConfigurations.ci.system;
+        layout = import ./nix/checks.nix {
+          inherit (self.darwinConfigurations.ci) pkgs;
+          system = self.darwinConfigurations.ci;
+        };
+      };
     };
 }
