@@ -2,7 +2,8 @@
 
 The flake builds a macOS system with nix-darwin and Home Manager from inputs pinned in `flake.lock`.
 The same lock and host file produce the same system closure.
-Command-line tools come from nixpkgs, and Home Manager owns the HOME entries this repository provides. Homebrew installs only the `kotlin-lsp` cask.
+Command-line tools come from nixpkgs, and Home Manager owns the HOME entries this repository provides.
+Homebrew installs only the declared casks and formulae that must stay on Homebrew, and activation removes anything else it installed.
 
 ## HOME entries
 
@@ -38,7 +39,7 @@ Move any personal lines from those copies into the files above.
   Unfree packages are allowed by name only.
 - `nix/packages.json` lists the nixpkgs attributes to install: `core` always, `development` when the host enables it.
   `nix/home.nix` installs them in the Home Manager profile.
-- `nix/homebrew.json` lists the casks that nixpkgs does not provide.
+- `nix/homebrew.json` lists the Homebrew taps, formulae, and casks. See [Homebrew](#homebrew).
 - `nix/home.nix` also links the HOME entries below.
 - `nix/checks.nix` builds a check over the fixture system:
   - every declared command, both Zsh plugins, the completion directory, and `JAVA_HOME` exist
@@ -100,8 +101,21 @@ rename it as the message says, for example `sudo mv /etc/zshrc /etc/zshrc.before
 Later runs use `sudo darwin-rebuild switch` with the same arguments.
 Roll back with `sudo darwin-rebuild --rollback`.
 
-Homebrew cleanup is `none`: activation installs missing packages and leaves undeclared ones installed.
-Set `homebrew.onActivation.cleanup` to `"check"` after every installed package is declared.
+## Homebrew
+
+Homebrew keeps what Nix should not or cannot install:
+
+- GUI applications and fonts, as casks.
+- Services with data under the Homebrew prefix: PostgreSQL 16, Kafka, ZooKeeper, Unbound, and Colima.
+- Tools whose nixpkgs build would shadow a macOS command or change its behavior:
+  GNU `coreutils` and `sed`, keg-only `curl` and `zlib`, the four `python@` versions,
+  and the GnuPG and `pinentry-mac` pair.
+- Libraries, tap-only tools, and formulae that nixpkgs lacks or has removed.
+
+Activation runs `brew bundle` with `cleanup = "uninstall"`.
+It uninstalls every formula and cask that `nix/homebrew.json` does not declare and is not a dependency of a declared one,
+and it untaps undeclared taps. It does not remove cask data.
+A tool installed with `brew install` disappears at the next switch; declare it in `nix/packages.json`, or in `nix/homebrew.json` when it must stay on Homebrew.
 
 ## Check
 

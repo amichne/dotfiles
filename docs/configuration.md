@@ -9,10 +9,10 @@ These files remain private.
 ## Install tools
 
 Nix installs every tool from the nixpkgs revision pinned in `flake.lock`.
-`nix/packages.json` lists them by nixpkgs attribute: `core` for every machine and
-`development` for the editor language servers, jq, and the Atlassian CLI.
+`nix/packages.json` lists them by nixpkgs attribute path: `core` for every machine and
+`development` for the language servers and the other developer tools.
 The core set includes the Temurin 25 JDK and the Kotlin compiler; nix-darwin sets `JAVA_HOME`.
-Homebrew installs only the `kotlin-lsp` cask, which nixpkgs does not provide.
+`nix/homebrew.json` declares the casks and the formulae that stay on Homebrew; read [Homebrew](nix.md#homebrew).
 Read [Nix system configuration](nix.md) to apply, update, or roll back.
 
 To add a tool, add its nixpkgs attribute to `nix/packages.json` and its command to `nix/checks.nix`.

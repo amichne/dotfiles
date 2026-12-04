@@ -6,7 +6,7 @@
   ...
 }:
 let
-  casks = lib.importJSON ./homebrew.json;
+  brew = lib.importJSON ./homebrew.json;
 in
 {
   nixpkgs.hostPlatform = hostConfig.platform;
@@ -51,16 +51,20 @@ in
     }
   ]}";
 
-  # Homebrew installs only what nixpkgs does not provide. Cleanup stays off
-  # until every installed package is declared.
+  # Homebrew installs what nixpkgs does not provide or what must stay on
+  # Homebrew: GUI casks, services with data, libraries, and tools whose Nix
+  # build would shadow a system command. Activation uninstalls every
+  # undeclared formula, cask, and tap, so Homebrew matches this list.
   homebrew = {
     enable = true;
     onActivation = {
       autoUpdate = false;
       upgrade = false;
-      cleanup = "none";
+      cleanup = "uninstall";
     };
-    casks = casks.core ++ lib.optionals hostConfig.development casks.development;
+    taps = brew.taps;
+    brews = brew.core.brews ++ lib.optionals hostConfig.development brew.development.brews;
+    casks = brew.core.casks ++ lib.optionals hostConfig.development brew.development.casks;
   };
 
   home-manager = {
