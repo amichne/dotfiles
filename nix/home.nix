@@ -12,9 +12,9 @@ let
   source = inputs.self;
   from = path: "${source}/${path}";
 
-  # nixpkgs attribute names; an unknown name fails evaluation.
+  # nixpkgs attribute paths such as "python3Packages.grip"; an unknown path fails evaluation.
   inventory = lib.importJSON ./packages.json;
-  select = map (name: pkgs.${name});
+  select = map (name: lib.getAttrFromPath (lib.splitString "." name) pkgs);
 
   # Pi writes its own state beside these files, so each public file is linked
   # on its own instead of the whole directory.

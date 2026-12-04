@@ -1,4 +1,72 @@
 {
-  "core": [],
-  "development": ["kotlin-lsp"]
+  "taps": [
+    "amichne/tap",
+    "deepanshumishraa/tap",
+    "ivankovic/omnidiff",
+    "pb33f/taps",
+    "saffsanity/sill"
+  ],
+  "core": {
+    "brews": [],
+    "casks": []
+  },
+  "development": {
+    "brews": [
+      "apr-util",
+      "colima",
+      "coreutils",
+      "curl",
+      "deepanshumishraa/tap/leaf",
+      "forgit",
+      "gnu-sed",
+      "gnupg",
+      "gobject-introspection",
+      "guile",
+      "ivankovic/omnidiff/omnidiff",
+      "jpeg-xl",
+      "kafka",
+      "libraw",
+      "openapi-diff",
+      "pb33f/taps/openapi-changes",
+      "pinentry-mac",
+      "playwright-cli",
+      "postgresql@16",
+      "python@3.9",
+      "python@3.10",
+      "python@3.11",
+      "python@3.12",
+      "shared-mime-info",
+      "the_silver_searcher",
+      "unbound",
+      "vite",
+      "zlib",
+      "zookeeper"
+    ],
+    "casks": [
+      "1password-cli",
+      "alacritty",
+      "caffeine",
+      "cmux",
+      "copilot-cli",
+      "font-jetbrains-mono",
+      "font-jetbrains-mono-nerd-font",
+      "font-source-code-pro",
+      "ghostty",
+      "amichne/tap/git-attributed",
+      "gitify",
+      "ijhttp",
+      "jetbrains-toolbox",
+      "kotlin-lsp",
+      "maccy",
+      "macshot",
+      "obsidian",
+      "pb33f/taps/openapi-changes",
+      "puremac",
+      "saffsanity/sill/sill",
+      "t3-code",
+      "tailscale-app",
+      "visual-studio-code",
+      "zed"
+    ]
+  }
 }
