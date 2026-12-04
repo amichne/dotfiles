@@ -225,6 +225,15 @@ def test_login_prefers_nix_profiles_then_brew_to_local_links(home: Home) -> None
     ]
 
 
+def test_local_environment_and_profile_load_after_the_source(home: Home) -> None:
+    _ = (home.path / ".zshenv.local").write_text("export LOCAL_ENV=env\n")
+    extra = home.path.parent / "local-bin"
+    _ = (home.path / ".zprofile.local").write_text(f'path=("{extra}" $path)\n')
+    result = home.run("/bin/zsh", "-dlc", 'print -r -- "$LOCAL_ENV" "$path[1]"')
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.split() == ["env", str(extra)]
+
+
 def test_login_prefers_brew_to_an_old_local_shim(home: Home) -> None:
     brew_bin = Path(home.env["HOMEBREW_PREFIX"]) / "bin"
     (brew_bin / "uv").symlink_to(home.tools / "uv")

@@ -1,15 +1,28 @@
-# HOME files move here one program at a time. Until then the layered
-# installer keeps owning them.
+# Home Manager owns the HOME entries this repository provides. Each one links
+# into the flake's store copy of the checkout, so the startup files and
+# editor resolve their siblings in the same pinned source.
 {
   lib,
   pkgs,
+  inputs,
   hostConfig,
   ...
 }:
 let
+  source = inputs.self;
+  from = path: "${source}/${path}";
+
   # Keys are the former Homebrew names; values are nixpkgs attributes.
   inventory = lib.importJSON ./packages.json;
   select = set: map (name: pkgs.${name}) (builtins.attrValues set);
+
+  # Pi writes its own state beside these files, so each public file is linked
+  # on its own instead of the whole directory.
+  # List names from a path literal: an attribute name cannot refer to a store path.
+  piRoot = "${source}/.pi/agent";
+  piFiles = map (path: lib.removePrefix "${toString ../.pi/agent}/" (toString path)) (
+    lib.filesystem.listFilesRecursive ../.pi/agent
+  );
 in
 {
   # Set once for this configuration; read the Home Manager release notes before changing it.
@@ -17,4 +30,37 @@ in
 
   home.packages =
     select inventory.core ++ lib.optionals hostConfig.development (select inventory.development);
+
+  home.file = {
+    # Personal additions belong in ~/.zshenv.local, ~/.zprofile.local, and ~/.zshrc.local.
+    ".zshenv".source = from ".zshenv";
+    ".zprofile".source = from ".zprofile";
+    ".zshrc".source = from ".zshrc";
+    ".local/bin/dotfiles".source = from ".local/bin/dotfiles";
+    ".gradle/init.d/cache-retention.init.gradle.kts".source =
+      from ".gradle/init.d/cache-retention.init.gradle.kts";
+  }
+  // lib.listToAttrs (
+    map (path: {
+      name = ".pi/agent/${path}";
+      value.source = "${piRoot}/${path}";
+    }) piFiles
+  );
+
+  xdg.configFile = {
+    # Identity and other private Git settings stay in ~/.gitconfig.
+    "git/config".text = ''
+      [include]
+      	path = "${from ".config/git/config"}"
+    '';
+    "starship.toml".source = from ".config/starship.toml";
+    "nvim/init.lua".source = from ".config/nvim/init.lua";
+    "ghostty/themes/Neon Arcade".source = from ".config/ghostty/themes/Neon Arcade";
+    # Machine-specific Ghostty settings go in config.local beside this file.
+    "ghostty/config.ghostty".text = ''
+      theme = Neon Arcade
+      custom-shader = ${from ".config/ghostty/cursor-trail.glsl"}
+      config-file = ?${hostConfig.home}/.config/ghostty/config.local
+    '';
+  };
 }

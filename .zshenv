@@ -12,3 +12,6 @@ export FFF_ENABLE_HOME_SCAN=0
 # Non-interactive shells (agent commands) pass an unmatched glob through, as
 # bash does, instead of failing with "no matches found".
 [[ -o interactive ]] || setopt NO_NOMATCH
+
+# Machine-specific environment for every shell.
+[[ ! -r ${ZDOTDIR:-$HOME}/.zshenv.local ]] || source "${ZDOTDIR:-$HOME}/.zshenv.local"
