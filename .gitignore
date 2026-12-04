@@ -2,7 +2,6 @@
 *
 !/.gitignore
 !/.python-version
-!/Brewfile
 !/flake.nix
 !/flake.lock
 !/nix/
@@ -13,7 +12,6 @@
 !/nix/host/unset/default.nix
 !/nix/host/ci/
 !/nix/host/ci/default.nix
-!/install.sh
 !/.zshrc
 !/.zshenv
 !/.zprofile
@@ -69,8 +67,6 @@
 !/.local/bin/git-recents
 !/.local/bin/keys
 !/.local/bin/keys.lock
-!/.local/bin/setup-tools
-!/.local/bin/setup-tools.lock
 !/.local/bin/shell-prompt
 !/.local/bin/worktrunk-commit-message
 !/.local/bin/worktrunk-commit-message.lock
@@ -94,7 +90,6 @@
 
 # Checkout guides, build inputs, and maintenance commands.
 !/README.md
-!/Brewfile.development
 !/pyproject.toml
 !/uv.lock
 !/zensical.toml
@@ -102,12 +97,12 @@
 !/docs/
 !/docs/ayi-commands.md
 !/docs/configuration.md
-!/docs/home.md
 !/docs/index.md
 !/docs/nix.md
 !/docs/pi.md
 !/docs/repository.md
 !/docs/testing.md
+!/docs/worktrees.md
 !/docs/writing.md
 !/scripts/
 !/scripts/*.py
@@ -120,7 +115,6 @@
 /.dotfiles/controlled-english.md
 
 # Generated state stays outside the source inventory.
-/.config-backups/
 **/.venv/
 /site/
 **/__pycache__/

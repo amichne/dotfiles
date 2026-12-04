@@ -32,7 +32,10 @@ let
     "codex-acp"
     "jq"
     "acli"
+    "java"
+    "kotlinc"
   ];
+  javaHome = config.environment.variables.JAVA_HOME;
 in
 pkgs.runCommand "dotfiles-layout-check" { } ''
   fail() { echo "LAYOUT_CHECK: $*" >&2; exit 1; }
@@ -43,6 +46,7 @@ pkgs.runCommand "dotfiles-layout-check" { } ''
     [ -r "${plugins}/$plugin/$plugin.zsh" ] || fail "missing plugin $plugin under ZSH_PLUGIN_ROOT"
   done
   [ -d "${home.home.path}/share/zsh/site-functions" ] || fail "missing share/zsh/site-functions in the Home Manager profile"
+  [ -x "${javaHome}/bin/java" ] || fail "JAVA_HOME has no bin/java"
 
   # Each linked entry resolves into one source tree that also holds its siblings.
   files=${home.home-files}

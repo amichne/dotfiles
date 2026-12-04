@@ -1,6 +1,6 @@
 # Repository instructions
 
-Edit the ordinary checkout of `amichne/dotfiles` with Git. The checkout installer connects HOME destinations to the source. Run tests from the checkout with disposable HOME directories.
+Edit the ordinary checkout of `amichne/dotfiles` with Git. The Nix flake builds the system and links HOME destinations to a pinned store copy of the source; `darwin-rebuild switch` applies a change. Run tests from the checkout with disposable HOME directories.
 
 When writing prose for this repository, use its [writing guide](writing.md).
 
@@ -14,19 +14,13 @@ When writing prose for this repository, use its [writing guide](writing.md).
 - `.gitignore` owns the default-deny public inventory.
 - `.zshenv`, `.zshrc`, and `.zprofile` own shell exports and startup;
   `.config/zsh/functions` owns the autoloaded functions.
-- `Brewfile` owns the core Homebrew tools. `Brewfile.development` lists optional developer tools.
-  `.config/mise/config.toml` pins the JDK and Kotlin compiler.
-  `flake.nix`, `flake.lock`, and `nix/` own the nix-darwin system; `nix/homebrew.json`
-  must match both Brewfiles. Read [Nix system configuration](nix.md). `.local/bin/setup-tools` previews and installs the core inventory.
+- `flake.nix`, `flake.lock`, and `nix/` own the system. `nix/packages.json` owns the
+  installed tools, `nix/homebrew.json` the Homebrew casks, `nix/home.nix` the HOME entries,
+  and `nix/checks.nix` the build-time assertions. Read [Nix system configuration](nix.md).
+- `.config/mise/config.toml` holds offline mise settings for project-pinned tools.
 - `.local/bin/keys` owns the shortcut browser; `.config/shell-prompt` owns Git
   prompt context.
-- `.local/bin/dotfiles` runs `update` and worktree reclaim from the checkout.
-  `scripts/update.py` fast-forwards a clean `main` and applies the layer from the new revision.
-- Root `install.sh` starts the ordinary-checkout setup. The manifest in
-  `scripts/layered.py` owns the three Zsh hooks, Git include, Starship and Neovim links, and Ghostty theme selection.
-  It also links `~/.local/bin/dotfiles` to the checkout and removes the retired `~/AGENTS.md` link.
-- `scripts/install.py` previews and applies the layer and its removal.
-  `migration.py` converts the supported legacy HOME revision.
+- `.local/bin/dotfiles` runs worktree reclaim.
 - `.pi` contains public Pi resources. `.local/bin/ai` owns text requests to the native AI providers.
   Slopsentral owns development standards, validators, and skills.
 - Private instructions, hooks, credentials, sessions, and
@@ -53,5 +47,7 @@ Tests use disposable HOME and XDG directories without host credentials; never
 replace live HOME files from a test. Run `scripts/check.sh` for Ruff,
 strict Pyright, pytest, shell syntax, ShellCheck, Node tests, data parsing, and
 the documentation build. Each portable Python command needs its adjacent uv lock.
+Run `nix flake check --override-input host path:./nix/host/ci` on macOS, or let the
+`Nix` workflow run it, to build the system and its layout checks.
 
 Do not install, publish, or change remotes without explicit authorization.

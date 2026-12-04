@@ -15,12 +15,10 @@ PYTHON_SOURCE = (
     "tests",
     ".local/bin/ai",
     ".local/bin/keys",
-    ".local/bin/setup-tools",
     ".local/bin/austincomplete",
     ".local/bin/worktrunk-commit-message",
 )
 SHELL_SOURCE = (
-    "install.sh",
     ".agents/setup",
     ".agents/resume",
     ".local/bin/dotfiles",
@@ -89,7 +87,7 @@ def main() -> int:
         ["uv", "run", "--locked", "pytest", "-q"],
         *(
             ["uv", "lock", "--check", "--script", name]
-            for name in (*PYTHON_SOURCE[2:], "scripts/worktrees.py", "scripts/install.py")
+            for name in (*PYTHON_SOURCE[2:], "scripts/worktrees.py")
         ),
         ["uv", "lock", "--check", "--script", "scripts/sandbox.py"],
         ["uv", "run", "--locked", "--script", "scripts/sandbox.py", "--self-test"],

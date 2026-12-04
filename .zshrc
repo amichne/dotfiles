@@ -167,7 +167,7 @@ PROMPT=${PROMPT/\\n/$'\n'}
 _shell_activate() {
     local init_code
     if (( ! $+commands[$1] )); then
-        print -u2 -- "zsh: stage=$1 outcome=missing-command; run setup-tools --apply --strict"
+        print -u2 -- "zsh: stage=$1 outcome=missing-command; run darwin-rebuild switch"
         _SHELL_CONFIG_RESULT=127
         return
     fi

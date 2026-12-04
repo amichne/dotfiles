@@ -37,6 +37,8 @@ in
   environment.shells = [ pkgs.zsh ];
   # Link package completions into the per-user profile for fpath.
   environment.pathsToLink = [ "/share/zsh" ];
+  # The pinned JDK for Gradle and Kotlin; a project's mise.toml can still override it.
+  environment.variables.JAVA_HOME = "${pkgs.temurin-bin-25.home}";
   # .zshrc reads both plugins from this root before any other location.
   environment.variables.ZSH_PLUGIN_ROOT = "${pkgs.linkFarm "zsh-plugins" [
     {
