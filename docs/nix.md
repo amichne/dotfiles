@@ -187,8 +187,7 @@ runs every command in `nix/commands.nix` inside it, and, on `main`, publishes
 docker run --rm -it ghcr.io/amichne/dotfiles-shell:latest
 ```
 
-GitHub creates the package as private on its first publish.
-Pull it after `docker login ghcr.io`, or make the package public in its settings.
+The package is public, so pulling it needs no login.
 
 On Linux, `acli` runs inside a bubblewrap sandbox, which needs user namespaces that a container may not allow.
 
