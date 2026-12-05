@@ -14,7 +14,7 @@ Each entry links into the flake's store copy of this checkout, so it changes onl
 | `~/.zshenv`, `~/.zprofile`, `~/.zshrc` | the files of the same name |
 | `~/.local/bin/dotfiles` | `.local/bin/dotfiles` |
 | `~/.config/git/config` | an include of `.config/git/config` |
-| `~/.config/starship.toml`, `~/.config/nvim/init.lua` | the files of the same name |
+| `~/.config/starship.toml`, `~/.config/nvim/init.lua`, `~/.config/mise/config.toml` | the files of the same name |
 | `~/.config/ghostty/config.ghostty` | the Neon Arcade theme, the cursor shader, and an optional `config.local` |
 | `~/.config/ghostty/themes/Neon Arcade` | the theme file |
 | `~/.pi/agent/…` | each file under `.pi/agent` |

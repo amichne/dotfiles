@@ -54,6 +54,7 @@ in
       	path = "${from ".config/git/config"}"
     '';
     "starship.toml".source = from ".config/starship.toml";
+    "mise/config.toml".source = from ".config/mise/config.toml";
     "nvim/init.lua".source = from ".config/nvim/init.lua";
     "ghostty/themes/Neon Arcade".source = from ".config/ghostty/themes/Neon Arcade";
     # Machine-specific Ghostty settings go in config.local beside this file.
