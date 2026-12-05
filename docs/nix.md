@@ -156,12 +156,39 @@ Use a standard image such as Ubuntu LTS, with at least 2 vCPU, 4 GB of memory, a
 
 The machine reads only pushed commits, so commit `flake.nix` and `flake.lock` and push them first.
 Most tools download from cache.nixos.org; an uncached package builds from source.
+The repository runs no binary cache of its own: on Linux, only the `acli` wrapper and this flake's own derivations build locally.
+For a start in seconds, use the [container image](#container-image).
 
 For an agent environment:
 
 - Do not forward your SSH agent or copy personal credentials to the machine.
 - Give each task a limited, short-lived token.
 - Delete the machine after use, and rebuild it from the flake instead of repairing it.
+
+### Container image
+
+`packages.x86_64-linux.image` and `packages.aarch64-linux.image` stream a container image for agent sandboxes that must start in seconds.
+It holds the development shell's tools, the core POSIX utilities, and CA certificates, and sets `JAVA_HOME`.
+It runs as the unprivileged user `agent` (UID 1000) in `/home/agent`, and contains no Nix and no credentials.
+
+Build it on Linux; macOS cannot build Linux images without a Linux builder:
+
+```sh
+"$(nix build --no-link --print-out-paths .#packages.x86_64-linux.image)" | docker image load
+```
+
+The `Image` workflow builds the image on x86_64 and arm64 runners whenever the flake or `nix/` changes,
+runs every command in `nix/commands.nix` inside it, and, on `main`, publishes
+`ghcr.io/amichne/dotfiles-shell:<commit>` and `:latest` for both architectures:
+
+```sh
+docker run --rm -it ghcr.io/amichne/dotfiles-shell:latest
+```
+
+GitHub creates the package as private on its first publish.
+Pull it after `docker login ghcr.io`, or make the package public in its settings.
+
+On Linux, `acli` runs inside a bubblewrap sandbox, which needs user namespaces that a container may not allow.
 
 ## Check
 

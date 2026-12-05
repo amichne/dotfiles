@@ -10,6 +10,8 @@ let
   javaHome = "${pkgs.temurin-bin-25.home}";
 in
 {
+  inherit tools javaHome;
+
   shell = pkgs.mkShell {
     packages = tools;
     env.JAVA_HOME = javaHome;
