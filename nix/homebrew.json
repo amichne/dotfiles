@@ -27,7 +27,6 @@
       "kafka",
       "libraw",
       "openapi-diff",
-      "pb33f/taps/openapi-changes",
       "pinentry-mac",
       "playwright-cli",
       "postgresql@16",
