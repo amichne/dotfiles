@@ -24,6 +24,7 @@
 !/.github/workflows/sandbox.yml
 !/.github/workflows/pages.yml
 !/.github/workflows/nix.yml
+!/.github/workflows/image.yml
 !/.gradle/
 !/.gradle/init.d/
 !/.gradle/init.d/cache-retention.init.gradle.kts

@@ -44,15 +44,14 @@
         "x86_64-linux"
         "aarch64-linux"
       ];
-      shells = lib.genAttrs shellSystems (
+      pkgsFor = lib.genAttrs shellSystems (
         system:
-        import ./nix/shell.nix {
-          pkgs = import nixpkgs {
-            inherit system;
-            config = import ./nix/nixpkgs-config.nix { inherit lib; };
-          };
+        import nixpkgs {
+          inherit system;
+          config = import ./nix/nixpkgs-config.nix { inherit lib; };
         }
       );
+      shells = lib.mapAttrs (_: pkgs: import ./nix/shell.nix { inherit pkgs; }) pkgsFor;
       inherit (nixpkgs) lib;
     in
     {
@@ -62,6 +61,14 @@
       };
 
       devShells = lib.mapAttrs (_: shell: { default = shell.shell; }) shells;
+
+      # Container images exist for Linux systems only; build them on Linux.
+      packages = lib.mapAttrs (system: pkgs: {
+        image = import ./nix/image.nix {
+          inherit pkgs;
+          environment = shells.${system};
+        };
+      }) (lib.filterAttrs (_: pkgs: pkgs.stdenv.hostPlatform.isLinux) pkgsFor);
 
       checks = lib.mapAttrs (
         system: shell:
