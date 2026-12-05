@@ -4,37 +4,7 @@ let
   config = system.config;
   home = config.home-manager.users.${config.system.primaryUser};
   plugins = config.environment.variables.ZSH_PLUGIN_ROOT;
-  commands = [
-    "uv"
-    "mise"
-    "git"
-    "gh"
-    "wt"
-    "nvim"
-    "shellcheck"
-    "zsh"
-    "atuin"
-    "zoxide"
-    "starship"
-    "node"
-    "rg"
-    "fd"
-    "fzf"
-    "gum"
-    "bat"
-    "eza"
-    "yazi"
-    "diffnav"
-    "delta"
-    "ty"
-    "ruff"
-    "biome"
-    "codex-acp"
-    "jq"
-    "acli"
-    "java"
-    "kotlinc"
-  ];
+  commands = import ./commands.nix;
   javaHome = config.environment.variables.JAVA_HOME;
 in
 pkgs.runCommand "dotfiles-layout-check" { } ''

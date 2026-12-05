@@ -10,12 +10,7 @@ let
 in
 {
   nixpkgs.hostPlatform = hostConfig.platform;
-  # Allow each unfree package by name; any other unfree package fails evaluation.
-  nixpkgs.config.allowUnfreePredicate =
-    package:
-    builtins.elem (lib.getName package) [
-      "acli"
-    ];
+  nixpkgs.config = import ./nixpkgs-config.nix { inherit lib; };
 
   # The Determinate installer owns the Nix daemon and /etc/nix/nix.conf.
   nix.enable = false;

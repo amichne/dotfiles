@@ -42,7 +42,6 @@
     "ast-grep",
     "asyncapi",
     "bashInteractive",
-    "blueutil",
     "cargo-deny",
     "cargo-nextest",
     "detekt",
@@ -93,5 +92,8 @@
     "yarn",
     "yq-go",
     "zizmor"
+  ],
+  "macosDevelopment": [
+    "blueutil"
   ]
 }

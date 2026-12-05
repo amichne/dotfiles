@@ -12,9 +12,7 @@ let
   source = inputs.self;
   from = path: "${source}/${path}";
 
-  # nixpkgs attribute paths such as "python3Packages.grip"; an unknown path fails evaluation.
-  inventory = lib.importJSON ./packages.json;
-  select = map (name: lib.getAttrFromPath (lib.splitString "." name) pkgs);
+  packages = import ./packages.nix { inherit pkgs; };
 
   # Pi writes its own state beside these files, so each public file is linked
   # on its own instead of the whole directory.
@@ -28,8 +26,7 @@ in
   # Set once for this configuration; read the Home Manager release notes before changing it.
   home.stateVersion = "27.05";
 
-  home.packages =
-    select inventory.core ++ lib.optionals hostConfig.development (select inventory.development);
+  home.packages = packages.core ++ lib.optionals hostConfig.development packages.development;
 
   home.file = {
     # Personal additions belong in ~/.zshenv.local, ~/.zprofile.local, and ~/.zshrc.local.

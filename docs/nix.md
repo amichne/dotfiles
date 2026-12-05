@@ -2,6 +2,7 @@
 
 The flake builds a macOS system with nix-darwin and Home Manager from inputs pinned in `flake.lock`.
 The same lock and host file produce the same system closure.
+It also provides a [development shell](#development-shell) with the same tools for macOS and Linux.
 Command-line tools come from nixpkgs, and Home Manager owns the HOME entries this repository provides.
 Homebrew installs only the declared casks and formulae that must stay on Homebrew, and activation removes anything else it installed.
 
@@ -36,13 +37,15 @@ Move any personal lines from those copies into the files above.
 - `nix/host.nix` parses a host file into `user`, `home`, `platform`, and `development`.
   A missing or invalid field fails evaluation with a named error, such as `MISSING_HOST_USER`.
 - `nix/darwin.nix` sets the primary user, the system Zsh files, the Zsh plugin root, `JAVA_HOME`, and the Homebrew casks.
-  Unfree packages are allowed by name only.
-- `nix/packages.json` lists the nixpkgs attributes to install: `core` always, `development` when the host enables it.
-  `nix/home.nix` installs them in the Home Manager profile.
+- `nix/nixpkgs-config.nix` allows unfree packages by name only, for the system and the development shells.
+- `nix/packages.json` lists the nixpkgs attributes to install: `core` always, `development` when the host enables it,
+  and `macosDevelopment` with `development` on macOS only.
+  `nix/packages.nix` selects them for a platform, and `nix/home.nix` installs them in the Home Manager profile.
+- `nix/shell.nix` builds the development shell and its check from the same selection.
 - `nix/homebrew.json` lists the Homebrew taps, formulae, and casks. See [Homebrew](#homebrew).
 - `nix/home.nix` also links the HOME entries below.
 - `nix/checks.nix` builds a check over the fixture system:
-  - every declared command, both Zsh plugins, the completion directory, and `JAVA_HOME` exist
+  - every command in `nix/commands.nix`, both Zsh plugins, the completion directory, and `JAVA_HOME` exist
   - each HOME link resolves into one source tree
   - an interactive Zsh started from the built HOME reports no startup failure
 
@@ -117,12 +120,56 @@ It uninstalls every formula and cask that `nix/homebrew.json` does not declare a
 and it untaps undeclared taps. It does not remove cask data.
 A tool installed with `brew install` disappears at the next switch; declare it in `nix/packages.json`, or in `nix/homebrew.json` when it must stay on Homebrew.
 
+## Development shell
+
+`devShells.<system>.default` holds the `core` and `development` tools and sets `JAVA_HOME`.
+It exists for `aarch64-darwin`, `x86_64-linux`, and `aarch64-linux`; it needs no host file.
+On Linux it omits `macosDevelopment`.
+Pinned nixpkgs gives the same versions on each system, except where nixpkgs packages a platform differently,
+such as the Temurin binary on `aarch64-linux`.
+
+```sh
+nix develop "$HOME/dotfiles"
+nix develop github:amichne/dotfiles --command bash -c 'git --version && java -version'
+```
+
+`checks.<system>.shell` builds the shell and confirms that every command in `nix/commands.nix` runs.
+
+### Run the shell on a disposable Linux machine
+
+Use a standard image such as Ubuntu LTS, with at least 2 vCPU, 4 GB of memory, and 30 GB of disk; the Nix store grows quickly.
+
+1. Install Nix with the [Determinate installer](https://docs.determinate.systems/), which turns on flakes.
+   Open a new shell so the Nix paths load.
+2. Open the shell from the pushed revision:
+
+   ```sh
+   nix develop github:amichne/dotfiles
+   ```
+
+   For a script or agent, run one command instead:
+
+   ```sh
+   git clone https://github.com/amichne/dotfiles.git dotfiles && cd dotfiles
+   nix develop --command bash -c '<build or test command>'
+   ```
+
+The machine reads only pushed commits, so commit `flake.nix` and `flake.lock` and push them first.
+Most tools download from cache.nixos.org; an uncached package builds from source.
+
+For an agent environment:
+
+- Do not forward your SSH agent or copy personal credentials to the machine.
+- Give each task a limited, short-lived token.
+- Delete the machine after use, and rebuild it from the flake instead of repairing it.
+
 ## Check
 
 `nix flake check --no-build --override-input host path:./nix/host/ci` evaluates every system with the fixture host.
 Without a host, the check fails with `MISSING_HOST`.
-The `Nix` workflow runs the same check with builds on a macOS runner, which builds the fixture system and `checks.aarch64-darwin.layout`.
+The `Nix` workflow runs the same check with builds on a macOS runner, which builds the fixture system, `checks.aarch64-darwin.layout`, and `checks.aarch64-darwin.shell`.
 It also confirms that the unset host fails with `MISSING_HOST`.
+Two Linux runners build `checks.x86_64-linux.shell` and `checks.aarch64-linux.shell` and run a command in `nix develop`.
 
 ## Update inputs
 

@@ -1,5 +1,5 @@
 {
-  description = "Declarative macOS system and HOME for amichne/dotfiles";
+  description = "Declarative macOS system, HOME, and development shell for amichne/dotfiles";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -37,6 +37,23 @@
         };
 
       fixture = parseHost (import ./nix/host/ci);
+
+      # The development shell runs on the Mac and on disposable Linux machines.
+      shellSystems = [
+        "aarch64-darwin"
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
+      shells = lib.genAttrs shellSystems (
+        system:
+        import ./nix/shell.nix {
+          pkgs = import nixpkgs {
+            inherit system;
+            config = import ./nix/nixpkgs-config.nix { inherit lib; };
+          };
+        }
+      );
+      inherit (nixpkgs) lib;
     in
     {
       darwinConfigurations = {
@@ -44,12 +61,20 @@
         ci = mkDarwin fixture;
       };
 
-      checks.${fixture.platform} = {
-        ci = self.darwinConfigurations.ci.system;
-        layout = import ./nix/checks.nix {
-          inherit (self.darwinConfigurations.ci) pkgs;
-          system = self.darwinConfigurations.ci;
-        };
-      };
+      devShells = lib.mapAttrs (_: shell: { default = shell.shell; }) shells;
+
+      checks = lib.mapAttrs (
+        system: shell:
+        {
+          shell = shell.check;
+        }
+        // lib.optionalAttrs (system == fixture.platform) {
+          ci = self.darwinConfigurations.ci.system;
+          layout = import ./nix/checks.nix {
+            inherit (self.darwinConfigurations.ci) pkgs;
+            system = self.darwinConfigurations.ci;
+          };
+        }
+      ) shells;
     };
 }
