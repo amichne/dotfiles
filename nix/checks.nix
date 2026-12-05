@@ -60,6 +60,11 @@ pkgs.runCommand "dotfiles-layout-check" { } ''
   [ -r "$nvim_root/lua/editor/options.lua" ] || fail "missing Neovim modules beside init.lua"
   grep -q "path = \"$root/.config/git/config\"" "$files/.config/git/config" ||
     fail "Git config does not include the source aliases"
+  # Nix owns global tools; a [tools] table here would shadow them with mise installs.
+  [ "$(resolve .config/mise/config.toml)" = "$root/.config/mise/config.toml" ] ||
+    fail "mise config does not resolve into $root"
+  ! grep -q '^\[tools\]' "$files/.config/mise/config.toml" ||
+    fail "global mise config declares tools that Nix installs"
 
   # Start an interactive Zsh from the built HOME with only the built profile on PATH.
   # -d skips the builder's /etc rc files, which can reset NIX_PROFILES; nix-darwin
