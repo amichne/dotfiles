@@ -67,12 +67,14 @@ Create a directory outside the checkout with a `default.nix`:
 {
   user = "your-short-user-name";
   home = "/Users/your-short-user-name";
-  platform = "aarch64-darwin"; # or "x86_64-darwin"
+  platform = "aarch64-darwin";
   development = true; # also install the development tools
 }
 ```
 
-Get the values with `id -un`, `echo "$HOME"`, and `uname -m`. An `arm64` machine is `aarch64-darwin`.
+Get the values with `id -un` and `echo "$HOME"`.
+`platform` must be `aarch64-darwin`, which `uname -m` reports as `arm64`.
+The pinned nixpkgs no longer supports Intel Macs (`x86_64-darwin`).
 
 ## Install Nix
 

@@ -40,16 +40,15 @@ let
       fail "INVALID_HOST_HOME" "`home` must be an absolute path without a trailing slash";
 
   # A total mapping over the supported platforms; anything else is a named failure.
+  # The pinned nixpkgs no longer supports x86_64-darwin.
   platform =
     let
       value = require "platform";
     in
     if value == "aarch64-darwin" then
       "aarch64-darwin"
-    else if value == "x86_64-darwin" then
-      "x86_64-darwin"
     else
-      fail "INVALID_HOST_PLATFORM" "`platform` must be \"aarch64-darwin\" or \"x86_64-darwin\"";
+      fail "INVALID_HOST_PLATFORM" "`platform` must be \"aarch64-darwin\"; nixpkgs no longer supports Intel Macs";
 
   development =
     let
