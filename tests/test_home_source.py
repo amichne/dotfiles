@@ -38,6 +38,7 @@ def test_home_source_contains_the_requested_public_files() -> None:
         "mise",
         "nvim",
         "prompt.json",
+        "rex",
         "shell-prompt",
         "starship.toml",
         "worktree-reclaim.toml",

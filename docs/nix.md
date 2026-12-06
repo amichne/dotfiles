@@ -14,12 +14,15 @@ Each entry links into the flake's store copy of this checkout, so it changes onl
 |---|---|
 | `~/.zshenv`, `~/.zprofile`, `~/.zshrc` | the files of the same name |
 | `~/.local/bin/dotfiles` | `.local/bin/dotfiles` |
+| `~/.local/bin/devbox` (macOS) | `.local/bin/devbox`; see [Linux VM (devbox)](#linux-vm-devbox) |
 | `~/.config/git/config` | an include of `.config/git/config` |
 | `~/.config/starship.toml`, `~/.config/nvim/init.lua`, `~/.config/mise/config.toml` | the files of the same name |
-| `~/.config/ghostty/config.ghostty` (macOS) | the Neon Arcade theme, the cursor shader, and an optional `config.local` |
+| `~/.config/ghostty/config.ghostty` (macOS) | the Neon Arcade theme, the cursor shader, `devbox terminal` as the command, and an optional `config.local` |
+| `~/.config/rex/devbox.lua` (macOS) | `.config/rex/devbox.lua`, which Rex's `init.lua` loads |
 | `~/.config/ghostty/themes/Neon Arcade` (macOS) | the theme file |
 | `~/.config/zsh/environment.zsh` (Linux) | the Nix environment that nix-darwin sets on macOS; see [Shell paths](#shell-paths) |
 | `~/.local/bin/devbox-login` (Linux) | the entry script for `devbox`; it starts the Nix Zsh as a login shell |
+| Ghostty's terminfo (Linux) | `pkgs.ghostty.terminfo`, so the VM knows `TERM=xterm-ghostty` |
 | `~/.pi/agent/…` | each file under `.pi/agent` |
 | `~/.gradle/init.d/cache-retention.init.gradle.kts` | the file of the same name |
 
@@ -227,7 +230,8 @@ writes the VM's host file to `~/.config/dotfiles-host` in the VM, and builds and
 
 | Command | Effect |
 |---|---|
-| `devbox` | Start the VM if it is stopped, and open a Nix Zsh login shell. Under `DEVBOX_MOUNT`, the shell starts in the same directory. |
+| `devbox` | Start the VM if it is stopped, and open a Nix Zsh login shell. Under `DEVBOX_MOUNT`, the shell starts in the same directory; elsewhere, in the VM's HOME. |
+| `devbox terminal` | The same, for a terminal's new windows, tabs, and panes; see [Terminals](#terminals). |
 | `devbox switch` | Apply the configuration again from `DEVBOX_FLAKE`, by default `github:amichne/dotfiles`. The VM reads only pushed commits from GitHub; to test a local change, set `DEVBOX_FLAKE=git+file://<checkout>` for a checkout under `DEVBOX_MOUNT`. |
 | `devbox stop` | Stop the VM. |
 | `devbox delete` | Delete the VM and its disk. Recreate it instead of repairing it. |
@@ -235,13 +239,28 @@ writes the VM's host file to `~/.config/dotfiles-host` in the VM, and builds and
 The VM's HOME is Lima's guest home, such as `/home/<user>.guest`, not the Mac HOME.
 Put VM-only settings in its `~/.zshenv.local`, `~/.zprofile.local`, and `~/.zshrc.local`.
 
-To open every Ghostty window in the VM, add this line to `~/.config/ghostty/config.local`:
+### Terminals
 
-```text
-command = /run/current-system/sw/bin/zsh -lic devbox
+New Ghostty windows, tabs, and splits, and new Rex tabs and splits, run `devbox terminal`:
+
+- When the `devbox` VM does not exist, it opens a Mac login shell, so a Mac without the VM works as before.
+- When the VM exists, it starts the VM if needed and opens the VM shell.
+  If it cannot, for example because Colima is not on `PATH` or the VM has no HOME yet, it prints the named error and opens a Mac login shell.
+- Set `DEVBOX_TERMINAL=off` in `~/.zshenv.local` to open Mac shells while the VM exists.
+
+In the VM, `.zshrc` reports the directory with OSC 7, so a new tab or split starts in the same directory when it is under `DEVBOX_MOUNT`.
+Ghostty's terminfo is part of the Linux HOME.
+
+Ghostty reads `command` from the generated `config.ghostty`.
+Rex has no setting for the program of a new pane, so `.config/rex/devbox.lua` defines the actions `devbox_tab` and `devbox_split`.
+Bind them in Rex's `init.lua`, which stays outside the public inventory:
+
+```lua
+local ok, devbox = pcall(require, "devbox")
+if ok then devbox.setup({ tab = "cmd+n", split = "shift+cmd+enter" }) end
 ```
 
-When the VM cannot start, the window shows the error and closes; remove the line to get a Mac shell again.
+Rex's new-window key, tab button, and menu items still open a Mac shell.
 
 ## Check
 

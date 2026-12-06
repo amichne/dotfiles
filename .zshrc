@@ -92,6 +92,16 @@ alias zs='exec zsh -l'
 autoload -Uz add-zsh-hook
 _ai_remember_line() { typeset -g _ai_command_line=$1; }
 add-zsh-hook preexec _ai_remember_line
+# In the devbox VM, report the directory with OSC 7 so that the Mac terminal
+# opens new tabs and panes there. The VM mounts Mac directories at the same
+# path, and the Mac terminal ignores a directory that does not exist there.
+if [[ -n ${DEVBOX_VM-} ]]; then
+    _devbox_report_directory() {
+        local directory=${PWD//\%/%25}
+        print -n -- "\e]7;file://localhost${directory// /%20}\a"
+    }
+    add-zsh-hook precmd _devbox_report_directory
+fi
 _ai_stage() { AI_ASK_LINE=${_ai_command_line-} command ai --terminal stage -- "$@"; }
 _ai_argument() { AI_ASK_LINE=${_ai_command_line-} command ai --terminal argument </dev/null; }
 # The global alias supplies a single argument. In command position only, the
