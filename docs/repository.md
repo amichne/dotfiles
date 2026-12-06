@@ -47,7 +47,7 @@ Tests use disposable HOME and XDG directories without host credentials; never
 replace live HOME files from a test. Run `scripts/check.sh` for Ruff,
 strict Pyright, pytest, shell syntax, ShellCheck, Node tests, data parsing, and
 the documentation build. Each portable Python command needs its adjacent uv lock.
-Run `nix flake check --override-input host path:./nix/host/ci` on macOS, or let the
+Run `nix flake check --override-input host path:./nix/host/ci --override-input linuxHost path:./nix/host/ci-linux` on macOS, or let the
 `Nix` workflow run it, to build the system and its layout checks.
 
 Do not install, publish, or change remotes without explicit authorization.

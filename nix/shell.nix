@@ -7,7 +7,7 @@ let
   tools = packages.core ++ packages.development;
   commands = import ./commands.nix;
   # The pinned JDK for Gradle and Kotlin, as on the system.
-  javaHome = "${pkgs.temurin-bin-25.home}";
+  javaHome = (import ./environment.nix { inherit pkgs; }).JAVA_HOME;
 in
 {
   inherit tools javaHome;

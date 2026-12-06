@@ -1,0 +1,97 @@
+# Run every shell on Linux: a Colima VM whose HOME this flake builds.
+#
+#   devbox           open a Nix Zsh login shell in the VM; the VM keeps the
+#                    current directory when it is under the shared mount
+#   devbox create    create the VM, install Nix, and apply the configuration
+#   devbox switch    apply the configuration again from DEVBOX_FLAKE
+#   devbox stop      stop the VM
+#   devbox delete    delete the VM and its disk
+#
+# DEVBOX_MOUNT     directory shared read-write with the VM; required by create
+# DEVBOX_FLAKE     flake to apply (default github:amichne/dotfiles)
+# DEVBOX_PROFILE   Colima profile name (default devbox)
+# DEVBOX_CPUS, DEVBOX_MEMORY (GiB), DEVBOX_DISK (GiB)   VM size for create
+emulate -L zsh
+setopt err_return pipe_fail
+
+local profile=${DEVBOX_PROFILE:-devbox}
+local flake=${DEVBOX_FLAKE:-github:amichne/dotfiles}
+
+if (( ! $+commands[colima] )); then
+    print -u2 -- 'devbox: MISSING_TOOL: colima is not on PATH'
+    return 127
+fi
+
+# True when Colima knows the profile, running or stopped.
+_devbox_exists() {
+    colima list --json | jq -e --arg name "$profile" 'select(.name == $name)' > /dev/null
+}
+
+_devbox_switch() {
+    if [[ -z ${DOTFILES_COMMAND-} ]]; then
+        print -u2 -- 'devbox: MISSING_ENV: DOTFILES_COMMAND is unset; start Zsh with the dotfiles .zshenv'
+        return 2
+    fi
+    local script=${DOTFILES_COMMAND:A:h:h:h}/scripts/devbox-provision.sh
+    if [[ ! -r $script ]]; then
+        print -u2 -- "devbox: MISSING_FILE: $script"
+        return 2
+    fi
+    colima ssh --profile "$profile" -- bash -s -- "$flake" < "$script"
+}
+
+{
+    case ${1-} in
+    ('')
+        if ! _devbox_exists; then
+            print -u2 -- "devbox: MISSING_VM: profile $profile does not exist; run devbox create"
+            return 1
+        fi
+        colima status --profile "$profile" > /dev/null 2>&1 || colima start --profile "$profile"
+        # Lima starts the command in the current directory when the VM mounts it.
+        colima ssh --profile "$profile" -- sh -c '
+            login="$HOME/.local/bin/devbox-login"
+            [ -x "$login" ] || { echo "devbox: MISSING_HOME: run devbox switch" >&2; exit 1; }
+            exec "$login"
+        '
+        ;;
+    (create)
+        local mount=${DEVBOX_MOUNT-}
+        if [[ -z $mount ]]; then
+            print -u2 -- 'devbox: MISSING_ENV: set DEVBOX_MOUNT to the directory to share with the VM, such as ~/code'
+            return 2
+        fi
+        if [[ ! -d $mount ]]; then
+            print -u2 -- "devbox: MISSING_DIRECTORY: DEVBOX_MOUNT=$mount is not a directory"
+            return 2
+        fi
+        if _devbox_exists; then
+            print -u2 -- "devbox: VM_EXISTS: profile $profile exists; run devbox switch, or devbox delete first"
+            return 1
+        fi
+        # The VM keeps the default Docker context and leaves ~/.ssh/config alone;
+        # it shares only DEVBOX_MOUNT, not HOME and its credentials.
+        colima start --profile "$profile" \
+            --vm-type vz --mount-type virtiofs \
+            --cpus "${DEVBOX_CPUS:-4}" --memory "${DEVBOX_MEMORY:-8}" --disk "${DEVBOX_DISK:-60}" \
+            --runtime docker --activate=false --ssh-config=false \
+            --mount "${mount:A}:w"
+        _devbox_switch
+        ;;
+    (switch)
+        _devbox_switch
+        ;;
+    (stop)
+        colima stop --profile "$profile"
+        ;;
+    (delete)
+        colima delete --profile "$profile"
+        ;;
+    (*)
+        print -u2 -- "devbox: UNKNOWN_ACTION: $1; use create, switch, stop, or delete"
+        return 2
+        ;;
+    esac
+} always {
+    unfunction _devbox_exists _devbox_switch 2> /dev/null
+}

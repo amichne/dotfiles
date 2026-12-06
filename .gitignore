@@ -12,6 +12,8 @@
 !/nix/host/unset/default.nix
 !/nix/host/ci/
 !/nix/host/ci/default.nix
+!/nix/host/ci-linux/
+!/nix/host/ci-linux/default.nix
 !/.zshrc
 !/.zshenv
 !/.zprofile
@@ -109,6 +111,7 @@
 !/scripts/*.py
 !/scripts/*.py.lock
 !/scripts/check.sh
+!/scripts/devbox-provision.sh
 !/tests/
 !/tests/*.py
 !/tests/*.mjs

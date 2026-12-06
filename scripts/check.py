@@ -25,6 +25,7 @@ SHELL_SOURCE = (
     ".local/bin/git-recents",
     ".local/bin/shell-prompt",
     "scripts/check.sh",
+    "scripts/devbox-provision.sh",
 )
 
 # `node --check` parses .ts as JavaScript on some Node releases. Strip types with
