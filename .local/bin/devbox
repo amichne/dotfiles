@@ -1,0 +1,159 @@
+#!/usr/bin/env zsh
+# Run your shells on Linux: a Colima VM whose HOME this flake builds.
+#
+#   devbox            open a Nix Zsh login shell in the VM, starting the VM if
+#                     it is stopped; the shell starts in the current directory
+#                     when the VM mounts it
+#   devbox terminal   the same, for a terminal's new windows, tabs, and panes:
+#                     when the VM does not exist, or DEVBOX_TERMINAL=off, it
+#                     opens a Mac login shell instead, and when the VM cannot
+#                     be entered, such as when Colima is not on PATH, it says
+#                     why and opens a Mac login shell
+#   devbox create     create the VM, install Nix, and apply the configuration
+#   devbox switch     apply the configuration again from DEVBOX_FLAKE
+#   devbox stop       stop the VM
+#   devbox delete     delete the VM and its disk
+#
+# DEVBOX_MOUNT     directory shared read-write with the VM; required by create
+# DEVBOX_FLAKE     flake to apply (default github:amichne/dotfiles)
+# DEVBOX_PROFILE   Colima profile name (default devbox)
+# DEVBOX_CPUS, DEVBOX_MEMORY (GiB), DEVBOX_DISK (GiB)   VM size for create
+# DEVBOX_TERMINAL  off: `devbox terminal` always opens a Mac shell
+emulate -L zsh
+setopt no_unset pipe_fail
+
+readonly root=${0:A:h:h:h}
+readonly profile=${DEVBOX_PROFILE:-devbox}
+readonly flake=${DEVBOX_FLAKE:-github:amichne/dotfiles}
+readonly colima_home=${COLIMA_HOME:-$HOME/.colima}
+# Colima names the Lima instance of its default profile `colima`, and of any
+# other profile `colima-<profile>`. Lima keeps each instance under _lima.
+if [[ $profile == default ]]; then
+    readonly instance=colima
+else
+    readonly instance=colima-$profile
+fi
+readonly lima_home=$colima_home/_lima
+readonly ssh_config=$lima_home/$instance/ssh.config
+
+# How a failed `enter` ends: an error for `devbox`, a Mac shell for a terminal.
+mode=shell
+
+fail() {
+    local code=$1
+    shift
+    print -u2 -- "devbox: $*"
+    if [[ $mode == terminal ]]; then
+        print -u2 -- 'devbox: opening a Mac shell instead'
+        mac_shell
+    fi
+    exit "$code"
+}
+
+mac_shell() {
+    exec "${SHELL:-/bin/zsh}" -l
+}
+
+require() {
+    local name
+    for name in "$@"; do
+        (( $+commands[$name] )) || fail 127 "MISSING_TOOL: $name is not on PATH"
+    done
+}
+
+# Prints the VM's state: absent, running, stopped, or broken:<Lima status>.
+vm_state() {
+    if [[ ! -r $lima_home/$instance/lima.yaml ]]; then
+        print absent
+        return
+    fi
+    local state
+    state=$(LIMA_HOME=$lima_home limactl list "$instance" --format '{{.Status}}' 2> /dev/null) || state=
+    case $state in
+    (Running) print running ;;
+    (Stopped) print stopped ;;
+    (*) print "broken:${state:-unknown}" ;;
+    esac
+}
+
+vm_ssh() {
+    ssh -F "$ssh_config" "lima-$instance" "$@"
+}
+
+enter() {
+    local state
+    state=$(vm_state)
+    case $state in
+    (absent) fail 1 "MISSING_VM: profile $profile does not exist; run devbox create" ;;
+    (stopped) colima start --profile "$profile" || fail 1 "VM_START_FAILED: colima start --profile $profile failed" ;;
+    (running) ;;
+    (*) fail 1 "VM_BROKEN: Lima reports ${state#broken:} for $instance; run colima start --profile $profile" ;;
+    esac
+    local login_status=0
+    vm_ssh 'test -x "$HOME/.local/bin/devbox-login"' || login_status=$?
+    case $login_status in
+    (0) ;;
+    (1) fail 1 'MISSING_HOME: the VM has no Home Manager configuration; run devbox switch' ;;
+    (*) fail 1 "SSH_FAILED: ssh to $instance exited with $login_status" ;;
+    esac
+    # The Mac directory has the same path in the VM when DEVBOX_MOUNT holds it.
+    # Any other Mac path, such as a parent of the mount, starts in the VM's HOME.
+    exec ssh -t -F "$ssh_config" "lima-$instance" \
+        "dir=${(qq)PWD}; [ \"\$(findmnt -n -T \"\$dir\" -o FSTYPE 2> /dev/null)\" = virtiofs ] && cd -- \"\$dir\" || cd; exec \"\$HOME/.local/bin/devbox-login\""
+}
+
+switch() {
+    local script=$root/scripts/devbox-provision.sh
+    [[ -r $script ]] || fail 2 "MISSING_FILE: $script"
+    colima ssh --profile "$profile" -- bash -s -- "$flake" < "$script"
+}
+
+create() {
+    local mount=${DEVBOX_MOUNT-}
+    [[ -n $mount ]] || fail 2 'MISSING_ENV: set DEVBOX_MOUNT to the directory to share with the VM, such as ~/code'
+    [[ -d $mount ]] || fail 2 "MISSING_DIRECTORY: DEVBOX_MOUNT=$mount is not a directory"
+    [[ $(vm_state) == absent ]] || fail 1 "VM_EXISTS: profile $profile exists; run devbox switch, or devbox delete first"
+    # The VM keeps the default Docker context and leaves ~/.ssh/config alone;
+    # it shares only DEVBOX_MOUNT, not HOME and its credentials.
+    colima start --profile "$profile" \
+        --vm-type vz --mount-type virtiofs \
+        --cpus "${DEVBOX_CPUS:-4}" --memory "${DEVBOX_MEMORY:-8}" --disk "${DEVBOX_DISK:-60}" \
+        --runtime docker --activate=false --ssh-config=false \
+        --mount "${mount:A}:w" || exit
+    switch
+}
+
+case ${1-} in
+('')
+    require colima limactl ssh
+    enter
+    ;;
+(terminal)
+    mode=terminal
+    # Without a VM, or with the terminal mode turned off, this is a Mac
+    # terminal like any other. Once the VM exists, a missing tool is an error.
+    [[ ${DEVBOX_TERMINAL-} != off ]] || mac_shell
+    [[ -e $lima_home/$instance ]] || mac_shell
+    require colima limactl ssh
+    enter
+    ;;
+(create)
+    require colima limactl
+    create
+    ;;
+(switch)
+    require colima
+    switch
+    ;;
+(stop)
+    require colima
+    colima stop --profile "$profile"
+    ;;
+(delete)
+    require colima
+    colima delete --profile "$profile"
+    ;;
+(*)
+    fail 2 "UNKNOWN_ACTION: $1; use terminal, create, switch, stop, or delete"
+    ;;
+esac

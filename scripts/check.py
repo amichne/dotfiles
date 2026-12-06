@@ -124,6 +124,7 @@ def main() -> int:
             ROOT / ".zshrc",
             ROOT / ".zshenv",
             ROOT / ".zprofile",
+            ROOT / ".local/bin/devbox",
             *sorted((ROOT / ".config/zsh/functions").iterdir()),
         ]
     )
