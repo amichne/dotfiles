@@ -23,12 +23,12 @@ jobs:
         with:
           persist-credentials: false
       - uses: DeterminateSystems/determinate-nix-action@dc616ff0f765e3d16f5719801515cdfbddd37cd2 # v3.24.4
-      # Flake check evaluates every darwinConfigurations entry, so `default`
-      # needs a host; the fixture supplies one.
+      # Flake check evaluates every darwinConfigurations and homeConfigurations
+      # entry, so both `default` outputs need a host; the fixtures supply them.
       - name: Check the flake and its lock
-        run: nix flake check --no-build --override-input host path:./nix/host/ci
+        run: nix flake check --no-build --override-input host path:./nix/host/ci --override-input linuxHost path:./nix/host/ci-linux
       - name: Build the fixture system and its layout checks without activating them
-        run: nix flake check --override-input host path:./nix/host/ci
+        run: nix flake check --override-input host path:./nix/host/ci --override-input linuxHost path:./nix/host/ci-linux
       - name: Confirm the unset host fails with its named error
         run: |
           if output=$(nix eval --raw .#darwinConfigurations.default.system.drvPath 2>&1); then
@@ -41,7 +41,7 @@ jobs:
           esac
 
   linux:
-    name: Build ${{ matrix.system }} development shell
+    name: Build ${{ matrix.system }} development shell and HOME
     strategy:
       fail-fast: false
       matrix:
@@ -57,9 +57,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: DeterminateSystems/determinate-nix-action@dc616ff0f765e3d16f5719801515cdfbddd37cd2 # v3.24.4
-      - name: Build the development shell check
+      - name: Build the development shell and Linux HOME checks
         env:
           SYSTEM: ${{ matrix.system }}
-        run: nix build --no-link ".#checks.$SYSTEM.shell"
+        run: nix build --no-link ".#checks.$SYSTEM.shell" ".#checks.$SYSTEM.home"
       - name: Run a command in the development shell
         run: nix develop --command bash -c 'git --version && java -version && kotlinc -version'

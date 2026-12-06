@@ -1,5 +1,5 @@
 {
-  description = "Declarative macOS system, HOME, and development shell for amichne/dotfiles";
+  description = "Declarative macOS system, Linux HOME, and development shell for amichne/dotfiles";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -13,6 +13,13 @@
       url = "path:./nix/host/unset";
       flake = false;
     };
+    # The Linux HOME's identity, such as the devbox VM's, kept apart from the
+    # Mac's so each output always has a host of its own kind:
+    # --override-input linuxHost path:<dir>.
+    linuxHost = {
+      url = "path:./nix/host/unset";
+      flake = false;
+    };
   };
 
   outputs =
@@ -22,6 +29,7 @@
       nix-darwin,
       home-manager,
       host,
+      linuxHost,
     }:
     let
       parseHost = import ./nix/host.nix { inherit (nixpkgs) lib; };
@@ -36,7 +44,20 @@
           ];
         };
 
-      fixture = parseHost (import ./nix/host/ci);
+      # A standalone Home Manager HOME for a Linux machine such as the devbox VM.
+      mkHome =
+        hostConfig:
+        home-manager.lib.homeManagerConfiguration {
+          pkgs = pkgsFor.${hostConfig.platform};
+          extraSpecialArgs = { inherit inputs hostConfig; };
+          modules = [
+            ./nix/home.nix
+            ./nix/linux.nix
+          ];
+        };
+
+      fixture = parseHost "darwin" (import ./nix/host/ci);
+      linuxFixture = system: parseHost "linux" (import ./nix/host/ci-linux // { platform = system; });
 
       # The development shell runs on the Mac and on disposable Linux machines.
       shellSystems = [
@@ -56,9 +77,12 @@
     in
     {
       darwinConfigurations = {
-        default = mkDarwin (parseHost (import host));
+        default = mkDarwin (parseHost "darwin" (import host));
         ci = mkDarwin fixture;
       };
+
+      # `devbox` writes the VM's identity inside the VM and passes it as linuxHost.
+      homeConfigurations.default = mkHome (parseHost "linux" (import linuxHost));
 
       devShells = lib.mapAttrs (_: shell: { default = shell.shell; }) shells;
 
@@ -77,10 +101,35 @@
         }
         // lib.optionalAttrs (system == fixture.platform) {
           ci = self.darwinConfigurations.ci.system;
-          layout = import ./nix/checks.nix {
-            inherit (self.darwinConfigurations.ci) pkgs;
-            system = self.darwinConfigurations.ci;
-          };
+          layout =
+            let
+              inherit (self.darwinConfigurations.ci) config pkgs;
+            in
+            import ./nix/checks.nix {
+              inherit pkgs;
+              home = config.home-manager.users.${config.system.primaryUser};
+              environment = config.environment.variables;
+            };
+        }
+        // lib.optionalAttrs pkgsFor.${system}.stdenv.hostPlatform.isLinux {
+          home =
+            let
+              inherit (mkHome (linuxFixture system)) config pkgs activationPackage;
+            in
+            pkgs.linkFarm "dotfiles-home-check" [
+              {
+                name = "activation";
+                path = activationPackage;
+              }
+              {
+                name = "layout";
+                path = import ./nix/checks.nix {
+                  inherit pkgs;
+                  home = config;
+                  environment = import ./nix/environment.nix { inherit pkgs; };
+                };
+              }
+            ];
         }
       ) shells;
     };
