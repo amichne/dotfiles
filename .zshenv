@@ -13,10 +13,5 @@ export FFF_ENABLE_HOME_SCAN=0
 # bash does, instead of failing with "no matches found".
 [[ -o interactive ]] || setopt NO_NOMATCH
 
-# On Linux, Home Manager writes the Nix environment that nix-darwin puts in
-# /etc/zshenv on macOS.
-[[ ! -r ${XDG_CONFIG_HOME:-$HOME/.config}/zsh/environment.zsh ]] ||
-    source "${XDG_CONFIG_HOME:-$HOME/.config}/zsh/environment.zsh"
-
 # Machine-specific environment for every shell.
 [[ ! -r ${ZDOTDIR:-$HOME}/.zshenv.local ]] || source "${ZDOTDIR:-$HOME}/.zshenv.local"

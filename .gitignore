@@ -12,8 +12,10 @@
 !/nix/host/unset/default.nix
 !/nix/host/ci/
 !/nix/host/ci/default.nix
-!/nix/host/ci-linux/
-!/nix/host/ci-linux/default.nix
+!/templates/
+!/templates/project/
+!/templates/project/flake.nix
+!/templates/project/.envrc
 !/.zshrc
 !/.zshenv
 !/.zprofile
@@ -50,8 +52,6 @@
 !/.config/nvim/**
 !/.config/worktree-reclaim.toml
 !/.config/prompt.json
-!/.config/rex/
-!/.config/rex/devbox.lua
 !/.config/starship.toml
 !/.config/yazi/
 !/.config/yazi/*.toml
@@ -68,7 +68,6 @@
 !/.local/bin/ai.lock
 !/.local/bin/austincomplete
 !/.local/bin/austincomplete.lock
-!/.local/bin/devbox
 !/.local/bin/dotfiles
 !/.local/bin/git-recents
 !/.local/bin/keys
@@ -114,7 +113,6 @@
 !/scripts/*.py
 !/scripts/*.py.lock
 !/scripts/check.sh
-!/scripts/devbox-provision.sh
 !/tests/
 !/tests/*.py
 !/tests/*.mjs

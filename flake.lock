@@ -32,18 +32,6 @@
       },
       "parent": []
     },
-    "linuxHost": {
-      "flake": false,
-      "locked": {
-        "path": "./nix/host/unset",
-        "type": "path"
-      },
-      "original": {
-        "path": "./nix/host/unset",
-        "type": "path"
-      },
-      "parent": []
-    },
     "nix-darwin": {
       "inputs": {
         "nixpkgs": [
@@ -85,7 +73,6 @@
       "inputs": {
         "home-manager": "home-manager",
         "host": "host",
-        "linuxHost": "linuxHost",
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs"
       }

@@ -37,10 +37,6 @@ in
     ".gradle/init.d/cache-retention.init.gradle.kts".source =
       from ".gradle/init.d/cache-retention.init.gradle.kts";
   }
-  # devbox runs on the Mac and enters the Linux VM.
-  // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
-    ".local/bin/devbox".source = from ".local/bin/devbox";
-  }
   // lib.listToAttrs (
     map (path: {
       name = ".pi/agent/${path}";
@@ -57,20 +53,22 @@ in
     "starship.toml".source = from ".config/starship.toml";
     "mise/config.toml".source = from ".config/mise/config.toml";
     "nvim/init.lua".source = from ".config/nvim/init.lua";
-  }
-  # Ghostty and Rex run on the Mac; a Linux VM has no terminal to configure.
-  // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
     "ghostty/themes/Neon Arcade".source = from ".config/ghostty/themes/Neon Arcade";
-    # Each window, tab, and split opens in the devbox VM when it exists, and
-    # otherwise in a Mac login shell. The login Zsh reads .zprofile, which puts
-    # Colima on PATH. Machine-specific settings go in config.local.
+    # Machine-specific Ghostty settings go in config.local beside this file.
     "ghostty/config.ghostty".text = ''
       theme = Neon Arcade
       custom-shader = ${from ".config/ghostty/cursor-trail.glsl"}
-      command = ${lib.getExe pkgs.zsh} -l ${from ".local/bin/devbox"} terminal
       config-file = ?${hostConfig.home}/.config/ghostty/config.local
     '';
-    # Rex's private init.lua loads this module with require("devbox").
-    "rex/devbox.lua".source = from ".config/rex/devbox.lua";
+  };
+
+  # A project's .envrc loads its own environment, such as `use flake`, on cd.
+  # nix-direnv caches each flake shell and keeps it from garbage collection.
+  # .zshrc installs the hook, because Home Manager does not manage Zsh here.
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+    enableZshIntegration = false;
+    config.global.hide_env_diff = true;
   };
 }
