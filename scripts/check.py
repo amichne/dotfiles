@@ -25,7 +25,6 @@ SHELL_SOURCE = (
     ".local/bin/git-recents",
     ".local/bin/shell-prompt",
     "scripts/check.sh",
-    "scripts/devbox-provision.sh",
 )
 
 # `node --check` parses .ts as JavaScript on some Node releases. Strip types with
@@ -124,7 +123,6 @@ def main() -> int:
             ROOT / ".zshrc",
             ROOT / ".zshenv",
             ROOT / ".zprofile",
-            ROOT / ".local/bin/devbox",
             *sorted((ROOT / ".config/zsh/functions").iterdir()),
         ]
     )

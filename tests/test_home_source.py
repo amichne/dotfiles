@@ -38,7 +38,6 @@ def test_home_source_contains_the_requested_public_files() -> None:
         "mise",
         "nvim",
         "prompt.json",
-        "rex",
         "shell-prompt",
         "starship.toml",
         "worktree-reclaim.toml",
@@ -88,6 +87,7 @@ def test_repository_contains_only_current_source_owners() -> None:
         "docs",
         "pyproject.toml",
         "scripts",
+        "templates",
         "tests",
         "uv.lock",
         "zensical.toml",
@@ -101,7 +101,7 @@ def test_repository_contains_only_current_source_owners() -> None:
 def prepare_integrations(home: Home) -> Path:
     log = home.path / "integrations.log"
     home.env["INTEGRATION_LOG"] = str(log)
-    for name in ("mise", "atuin", "zoxide", "wt", "starship"):
+    for name in ("mise", "atuin", "zoxide", "wt", "starship", "direnv"):
         tool = home.tools / name
         _ = tool.write_text(
             '#!/bin/sh\nprintf "%s" "${0##*/}" >> "$INTEGRATION_LOG"\n'
@@ -147,6 +147,7 @@ def test_fresh_interactive_shell_loads_the_direct_source_once(home: Home) -> Non
         "wt config shell init zsh",
         "atuin init zsh --disable-up-arrow",
         "starship init zsh",
+        "direnv hook zsh",
         "zsh-autosuggestions",
         "zsh-syntax-highlighting",
     ]

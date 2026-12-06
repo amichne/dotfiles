@@ -1,1 +1,1 @@
-throw "MISSING_HOST: build with --override-input host path:<dir> for the macOS system, or linuxHost for the Linux HOME, where <dir>/default.nix sets user, home, platform, and development (see docs/nix.md)"
+throw "MISSING_HOST: build with --override-input host path:<dir>, where <dir>/default.nix sets user, home, platform, and development (see docs/nix.md)"

@@ -2,7 +2,7 @@
 
 The flake builds a macOS system with nix-darwin and Home Manager from inputs pinned in `flake.lock`.
 The same lock and host file produce the same system closure.
-It also builds the same HOME for Linux, which the [devbox VM](#linux-vm-devbox) uses, and a [development shell](#development-shell) with the same tools for macOS and Linux.
+It also provides a [development shell](#development-shell) with the same tools for macOS and Linux.
 Command-line tools come from nixpkgs, and Home Manager owns the HOME entries this repository provides.
 Homebrew installs only the declared casks and formulae that must stay on Homebrew, and activation removes anything else it installed.
 
@@ -14,15 +14,10 @@ Each entry links into the flake's store copy of this checkout, so it changes onl
 |---|---|
 | `~/.zshenv`, `~/.zprofile`, `~/.zshrc` | the files of the same name |
 | `~/.local/bin/dotfiles` | `.local/bin/dotfiles` |
-| `~/.local/bin/devbox` (macOS) | `.local/bin/devbox`; see [Linux VM (devbox)](#linux-vm-devbox) |
 | `~/.config/git/config` | an include of `.config/git/config` |
 | `~/.config/starship.toml`, `~/.config/nvim/init.lua`, `~/.config/mise/config.toml` | the files of the same name |
-| `~/.config/ghostty/config.ghostty` (macOS) | the Neon Arcade theme, the cursor shader, `devbox terminal` as the command, and an optional `config.local` |
-| `~/.config/rex/devbox.lua` (macOS) | `.config/rex/devbox.lua`, which Rex's `init.lua` loads |
-| `~/.config/ghostty/themes/Neon Arcade` (macOS) | the theme file |
-| `~/.config/zsh/environment.zsh` (Linux) | the Nix environment that nix-darwin sets on macOS; see [Shell paths](#shell-paths) |
-| `~/.local/bin/devbox-login` (Linux) | the entry script for `devbox`; it starts the Nix Zsh as a login shell |
-| Ghostty's terminfo (Linux) | `pkgs.ghostty.terminfo`, so the VM knows `TERM=xterm-ghostty` |
+| `~/.config/ghostty/config.ghostty` | the Neon Arcade theme, the cursor shader, and an optional `config.local` |
+| `~/.config/ghostty/themes/Neon Arcade` | the theme file |
 | `~/.pi/agent/…` | each file under `.pi/agent` |
 | `~/.gradle/init.d/cache-retention.init.gradle.kts` | the file of the same name |
 
@@ -39,14 +34,9 @@ Move any personal lines from those copies into the files above.
 
 - `flake.nix` pins nixpkgs, nix-darwin, and Home Manager and defines two systems.
   `default` reads your host file. `ci` uses the fixture in `nix/host/ci` and is never activated.
-  `homeConfigurations.default` builds a standalone Home Manager HOME from the separate `linuxHost` input.
 - `nix/host.nix` parses a host file into `user`, `home`, `platform`, and `development`.
   A missing or invalid field fails evaluation with a named error, such as `MISSING_HOST_USER`.
-  `platform` is `aarch64-darwin` for the system (`host`), or `aarch64-linux` or `x86_64-linux` for the Linux HOME (`linuxHost`);
-  a host file of the other kind fails with `HOST_PLATFORM_MISMATCH`.
-- `nix/darwin.nix` sets the primary user, the system Zsh files, and the Homebrew casks.
-- `nix/environment.nix` holds `JAVA_HOME` and the Zsh plugin root, which nix-darwin and `nix/linux.nix` export.
-- `nix/linux.nix` sets the Linux user and home, and writes `environment.zsh` and `devbox-login`.
+- `nix/darwin.nix` sets the primary user, the system Zsh files, the Zsh plugin root, `JAVA_HOME`, and the Homebrew casks.
 - `nix/nixpkgs-config.nix` allows unfree packages by name only, for the system and the development shells.
 - `nix/packages.json` lists the nixpkgs attributes to install: `core` always, `development` when the host enables it,
   and `macosDevelopment` with `development` on macOS only.
@@ -54,16 +44,14 @@ Move any personal lines from those copies into the files above.
 - `nix/shell.nix` builds the development shell and its check from the same selection.
 - `nix/homebrew.json` lists the Homebrew taps, formulae, and casks. See [Homebrew](#homebrew).
 - `nix/home.nix` also links the HOME entries below.
-- `nix/checks.nix` builds a check over a fixture HOME: the macOS system's, and the Linux HOME from `nix/host/ci-linux`:
+- `nix/checks.nix` builds a check over the fixture system:
   - every command in `nix/commands.nix`, both Zsh plugins, the completion directory, and `JAVA_HOME` exist
   - each HOME link resolves into one source tree
-  - on Linux, `environment.zsh` exports `NIX_PROFILES`, `JAVA_HOME`, and `ZSH_PLUGIN_ROOT`, and `devbox-login` exists
   - an interactive Zsh started from the built HOME reports no startup failure
 
 ## Shell paths
 
 nix-darwin writes `/etc/zshenv`, which sets `NIX_PROFILES` and `ZSH_PLUGIN_ROOT` for every Zsh.
-Linux has no nix-darwin: Home Manager writes `~/.config/zsh/environment.zsh` with the same variables, and `.zshenv` reads it when it exists.
 The system Zsh files skip completion and the prompt; `.zshrc` owns both.
 `.zprofile` orders `PATH` as Nix profiles, Homebrew, `~/.local/bin`, then mise shims.
 `.zshrc` searches the Nix profiles' `share` directories before the Homebrew and system ones.
@@ -203,72 +191,37 @@ The package is public, so pulling it needs no login.
 
 On Linux, `acli` runs inside a bubblewrap sandbox, which needs user namespaces that a container may not allow.
 
-## Linux VM (devbox)
+## Project environments
 
-`devbox` runs your shells on Linux on the Mac.
-It creates a Colima VM, installs Nix in it, and applies `homeConfigurations.default`, so the VM has this HOME and these tools.
-It is a persistent Linux workstation; for a throwaway environment, use the [container image](#container-image).
+Each project can carry its own development shell, which loads when you `cd` into the project and unloads when you leave.
+Home Manager installs [direnv](https://direnv.net/) and [nix-direnv](https://github.com/nix-community/nix-direnv), and `.zshrc` installs the direnv hook.
+No VM or container is involved: the project's tools come from the Nix store and are added to the current shell.
 
-Colima comes from the Homebrew casks. Set `DEVBOX_MOUNT` to the one directory the VM may read and write, then create the VM:
+Start a project's shell from the template, which writes `flake.nix` and an `.envrc` that holds `use flake`:
 
 ```sh
-export DEVBOX_MOUNT=~/code   # put this in ~/.zshenv.local to keep it
-devbox create
+cd <project>
+nix flake init -t github:amichne/dotfiles
+direnv allow
 ```
 
-`devbox create` starts the Colima profile `devbox` with these settings:
+List the project's tools in `packages` in its `flake.nix`.
+The first `cd` after a change builds the shell; nix-direnv then caches it in `.direnv/` and registers it as a garbage-collection root, so later entries load from that cache without evaluating Nix.
+Add `.direnv/` to the project's `.gitignore`, and commit `flake.nix`, `flake.lock`, and `.envrc`.
+direnv runs an `.envrc` only after `direnv allow`, and asks again whenever the file changes.
 
-- 4 CPUs, 8 GiB of memory, and a 60 GiB disk.
-  Set `DEVBOX_CPUS`, `DEVBOX_MEMORY`, and `DEVBOX_DISK` to change them before creation.
-- `DEVBOX_MOUNT` shared read-write at the same path. The VM cannot see the rest of HOME, `~/.ssh`, or your credentials.
-- A Docker runtime inside the VM. The `default` profile stays the active Docker context.
-- No change to `~/.ssh/config`, and no SSH agent forwarding.
+A project that pins versions in `mise.toml` instead keeps working through mise.
+For a project that needs Linux, run its shell in a container on the default Colima profile, or use the [container image](#container-image).
 
-It then runs `scripts/devbox-provision.sh` in the VM.
-That script installs Nix with the Determinate installer if it is missing,
-writes the VM's host file to `~/.config/dotfiles-host` in the VM, and builds and activates the Home Manager configuration.
-
-| Command | Effect |
-|---|---|
-| `devbox` | Start the VM if it is stopped, and open a Nix Zsh login shell. Under `DEVBOX_MOUNT`, the shell starts in the same directory; elsewhere, in the VM's HOME. |
-| `devbox terminal` | The same, for a terminal's new windows, tabs, and panes; see [Terminals](#terminals). |
-| `devbox switch` | Apply the configuration again from `DEVBOX_FLAKE`, by default `github:amichne/dotfiles`. The VM reads only pushed commits from GitHub; to test a local change, set `DEVBOX_FLAKE=git+file://<checkout>` for a checkout under `DEVBOX_MOUNT`. |
-| `devbox stop` | Stop the VM. |
-| `devbox delete` | Delete the VM and its disk. Recreate it instead of repairing it. |
-
-The VM's HOME is Lima's guest home, such as `/home/<user>.guest`, not the Mac HOME.
-Put VM-only settings in its `~/.zshenv.local`, `~/.zprofile.local`, and `~/.zshrc.local`.
-
-### Terminals
-
-New Ghostty windows, tabs, and splits, and new Rex tabs and splits, run `devbox terminal`:
-
-- When the `devbox` VM does not exist, it opens a Mac login shell, so a Mac without the VM works as before.
-- When the VM exists, it starts the VM if needed and opens the VM shell.
-  If it cannot, for example because Colima is not on `PATH` or the VM has no HOME yet, it prints the named error and opens a Mac login shell.
-- Set `DEVBOX_TERMINAL=off` in `~/.zshenv.local` to open Mac shells while the VM exists.
-
-In the VM, `.zshrc` reports the directory with OSC 7, so a new tab or split starts in the same directory when it is under `DEVBOX_MOUNT`.
-Ghostty's terminfo is part of the Linux HOME.
-
-Ghostty reads `command` from the generated `config.ghostty`.
-Rex has no setting for the program of a new pane, so `.config/rex/devbox.lua` defines the actions `devbox_tab` and `devbox_split`.
-Bind them in Rex's `init.lua`, which stays outside the public inventory:
-
-```lua
-local ok, devbox = pcall(require, "devbox")
-if ok then devbox.setup({ tab = "cmd+n", split = "shift+cmd+enter" }) end
-```
-
-Rex's new-window key, tab button, and menu items still open a Mac shell.
+`checks.<system>.template` builds the template's shell with this flake's nixpkgs.
 
 ## Check
 
-`nix flake check --no-build --override-input host path:./nix/host/ci --override-input linuxHost path:./nix/host/ci-linux` evaluates every system with the fixture hosts.
+`nix flake check --no-build --override-input host path:./nix/host/ci` evaluates every system with the fixture host.
 Without a host, the check fails with `MISSING_HOST`.
 The `Nix` workflow runs the same check with builds on a macOS runner, which builds the fixture system, `checks.aarch64-darwin.layout`, and `checks.aarch64-darwin.shell`.
 It also confirms that the unset host fails with `MISSING_HOST`.
-Two Linux runners build `checks.<system>.shell` and `checks.<system>.home` for `x86_64-linux` and `aarch64-linux`, and run a command in `nix develop`.
+Two Linux runners build `checks.x86_64-linux.shell` and `checks.aarch64-linux.shell` and run a command in `nix develop`.
 
 ## Update inputs
 
