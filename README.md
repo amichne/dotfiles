@@ -1,29 +1,26 @@
 # Dotfiles
 
-A Nix flake that builds this Mac's system and HOME: the Zsh setup, Git aliases, Starship prompt, Neovim, and the Neon Arcade theme for Ghostty.
-nix-darwin and Home Manager build it from inputs pinned in `flake.lock`, so the same lock and host file produce the same system.
-
-Install Nix with the [Determinate installer](https://docs.determinate.systems/), clone this repository to `~/dotfiles`, and create a host file outside it.
-Then apply:
+The Zsh setup, Git aliases, Starship prompt, Neovim, and the Neon Arcade theme for Ghostty, with every command-line tool pinned.
+mise installs the tools into your home directory and `scripts/bootstrap.sh` links HOME to this checkout,
+so it needs no root and works on a managed machine.
 
 ```sh
-sudo nix run nix-darwin/master#darwin-rebuild -- switch \
-  --flake "$HOME/dotfiles#default" \
-  --override-input host "path:$DOTFILES_HOST"
+git clone https://github.com/amichne/dotfiles.git ~/dotfiles
+~/dotfiles/scripts/bootstrap.sh
 ```
 
-Read [Nix system configuration](docs/nix.md) for the host file, previews, updates, and rollback.
+Read [Install](docs/install.md) for the HOME entries, adding a tool, and the optional Homebrew extras.
 
 The source contains:
 
-- `flake.nix`, `flake.lock`, and `nix/` for the system, packages, HOME entries, and checks.
+- `.config/mise/config.toml` and `mise.lock` for the pinned tools, `scripts/home.py` for the HOME entries, and `Brewfile` for the optional Homebrew extras.
 - `.zshenv`, `.zprofile`, and `.zshrc` for Zsh startup.
 - `.config/` for Atuin, Git, Ghostty, mise, Neovim, Starship, Yazi, and the shell helpers.
 - `.local/bin/keys` and `.local/bin/shell-prompt` for shortcuts and Git prompt context.
 - `.pi/agent/` for public Pi resources and the `/deepen` prompt rewrite command.
 - `.local/bin/dotfiles` to reclaim worktrees in explicitly named repositories.
 
-Edit the checkout with ordinary Git, then run `darwin-rebuild switch` to apply a change.
+Edit the checkout with ordinary Git; a linked file takes effect in the next shell. Rerun `scripts/bootstrap.sh` after a tool list change.
 
 Use `ai` to prompt Codex, Copilot, or Claude from a CLI. Use `shell-prompt customize` to change the Starship Git status line.
 Read [configuration](docs/configuration.md), [worktrees](docs/worktrees.md), [Pi setup](docs/pi.md), and [AI providers](docs/configuration.md#call-an-ai-provider-from-a-cli).

@@ -1,5 +1,5 @@
 -- Keep the editor useful while dependency failures remain visible in :checkhealth editor.
--- Home Manager links this file into XDG_CONFIG_HOME. Load its sibling modules.
+-- scripts/home.py links this file into XDG_CONFIG_HOME. Load its sibling modules.
 local init = vim.fn.resolve(debug.getinfo(1, 'S').source:sub(2))
 local root = vim.fs.dirname(init)
 if root ~= vim.fn.stdpath('config') then vim.opt.rtp:prepend(root) end

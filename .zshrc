@@ -62,17 +62,16 @@ unset _shell_source_root _shell_function_dirs _shell_functions _shell_function
 # Explicitly generated completions take precedence; startup never regenerates them.
 _shell_completion_dir="${XDG_CACHE_HOME:-$HOME/.cache}/austincomplete/zsh"
 fpath=("$_shell_completion_dir" $fpath)
-# Nix profiles first, highest priority first, then package-manager and system roots.
-typeset -a _shell_shares
-for _shell_share in ${=NIX_PROFILES-}; do
-    _shell_shares=("$_shell_share/share" $_shell_shares)
+# The pinned zsh-completions, then package-manager and system completions.
+typeset -a _shell_completion_dirs
+_shell_completion_dirs=("${ZSH_PLUGIN_ROOT-}/zsh-completions/src")
+for _shell_share in /opt/homebrew/share /usr/local/share /home/linuxbrew/.linuxbrew/share /usr/share; do
+    _shell_completion_dirs+=("$_shell_share/zsh/site-functions" "$_shell_share/zsh-completions")
 done
-_shell_shares+=(/opt/homebrew/share /usr/local/share /home/linuxbrew/.linuxbrew/share /usr/share)
-for _shell_share in "${_shell_shares[@]}"; do
-    for _shell_dir in "$_shell_share/zsh/site-functions" "$_shell_share/zsh-completions"; do
-        [[ ! -d $_shell_dir ]] || fpath+=("$_shell_dir")
-    done
+for _shell_dir in "${_shell_completion_dirs[@]}"; do
+    [[ ! -d $_shell_dir ]] || fpath+=("$_shell_dir")
 done
+unset _shell_share _shell_dir _shell_completion_dirs
 autoload -Uz compinit
 # Audit directories and rescan registrations so handler renames stay current.
 compinit -i -D || _SHELL_CONFIG_RESULT=1
@@ -167,7 +166,7 @@ PROMPT=${PROMPT/\\n/$'\n'}
 _shell_activate() {
     local init_code
     if (( ! $+commands[$1] )); then
-        print -u2 -- "zsh: stage=$1 outcome=missing-command; run darwin-rebuild switch"
+        print -u2 -- "zsh: stage=$1 outcome=missing-command; run scripts/bootstrap.sh in the dotfiles checkout"
         _SHELL_CONFIG_RESULT=127
         return
     fi
@@ -208,19 +207,13 @@ _shell_activate starship init zsh
 _shell_activate direnv hook zsh
 unfunction _shell_activate
 
-# Small system packages; no framework or plugin manager at shell startup.
+# Two pinned plugins that scripts/home.py fetches; no plugin manager at startup.
 # Syntax highlighting must be loaded after completion and every ZLE integration.
 ZSH_AUTOSUGGEST_STRATEGY=(history)
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
 for _shell_plugin in zsh-autosuggestions zsh-syntax-highlighting; do
-    _shell_plugin_file=''
-    for _shell_share in ${ZSH_PLUGIN_ROOT:+"$ZSH_PLUGIN_ROOT"} "${_shell_shares[@]}"; do
-        if [[ -r $_shell_share/$_shell_plugin/$_shell_plugin.zsh ]]; then
-            _shell_plugin_file=$_shell_share/$_shell_plugin/$_shell_plugin.zsh
-            break
-        fi
-    done
-    if [[ -n $_shell_plugin_file ]]; then
+    _shell_plugin_file=${ZSH_PLUGIN_ROOT-}/$_shell_plugin/$_shell_plugin.zsh
+    if [[ -n ${ZSH_PLUGIN_ROOT-} && -r $_shell_plugin_file ]]; then
         if ! source "$_shell_plugin_file"; then
             print -u2 -- "zsh: stage=$_shell_plugin outcome=source-failed"
             _SHELL_CONFIG_RESULT=1
@@ -230,10 +223,10 @@ for _shell_plugin in zsh-autosuggestions zsh-syntax-highlighting; do
             ZSH_AUTOSUGGEST_IGNORE_WIDGETS+=(copy-region-as-kill)
         fi
     else
-        print -u2 -- "zsh: stage=$_shell_plugin outcome=missing-plugin; install the $_shell_plugin system package"
+        print -u2 -- "zsh: stage=$_shell_plugin outcome=missing-plugin; run scripts/bootstrap.sh in the dotfiles checkout"
         _SHELL_CONFIG_RESULT=127
     fi
 done
-unset _shell_share _shell_shares _shell_dir _shell_plugin _shell_plugin_file
+unset _shell_plugin _shell_plugin_file
 (( _SHELL_CONFIG_RESULT != 0 )) || typeset -g _SHELL_CONFIG_LOADED=1
 return "$_SHELL_CONFIG_RESULT"

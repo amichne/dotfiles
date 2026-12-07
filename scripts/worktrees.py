@@ -21,7 +21,7 @@ from git_environment import git_environment
 
 USAGE = """Usage: dotfiles reclaim --repo PATH [--repo PATH ...] [--config FILE] [--idle-days N]
                  [--remove-worktrees] [--apply] [--json]
-Apply configuration changes with darwin-rebuild switch; see docs/nix.md.
+Edit .config/worktree-reclaim.toml in the checkout; see docs/worktrees.md.
 """
 
 
