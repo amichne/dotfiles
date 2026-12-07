@@ -4,7 +4,11 @@
     "deepanshumishraa/tap",
     "ivankovic/omnidiff",
     "pb33f/taps",
-    "saffsanity/sill"
+    "saffsanity/sill",
+    {
+      "name": "rednafi/rexdiff",
+      "clone_target": "https://github.com/rednafi/rexdiff"
+    }
   ],
   "core": {
     "brews": [],
@@ -61,6 +65,7 @@
       "obsidian",
       "pb33f/taps/openapi-changes",
       "puremac",
+      "rednafi/rexdiff/rexdiff",
       "saffsanity/sill/sill",
       "t3-code",
       "tailscale-app",
