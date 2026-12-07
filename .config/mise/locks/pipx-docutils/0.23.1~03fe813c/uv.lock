@@ -1,9 +1,9 @@
 version = 1
 revision = 5
-requires-python = ">=3.9"
+requires-python = "==3.13.*"
 
 [options]
-exclude-newer = "2026-12-06T00:49:41.806961Z"
+exclude-newer = "2026-12-06T00:56:41.834167Z"
 
 [[package]]
 name = "docutils"

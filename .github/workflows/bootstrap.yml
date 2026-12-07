@@ -59,9 +59,11 @@ jobs:
           '
       - name: Confirm mise.lock matches the tool list
         if: matrix.runner == 'ubuntu-24.04'
+        # The Python tools' dependency locks need the installed uv.
         run: |
-          MISE_GLOBAL_CONFIG_FILE="$PWD/.config/mise/config.toml" \
-            "$BOOTSTRAP_HOME/.local/bin/mise" lock --global --platform macos-arm64,linux-x64,linux-arm64
+          mise="$BOOTSTRAP_HOME/.local/bin/mise"
+          HOME="$BOOTSTRAP_HOME" MISE_GLOBAL_CONFIG_FILE="$PWD/.config/mise/config.toml" \
+            "$mise" exec uv -- "$mise" lock --global --platform macos-arm64,linux-x64,linux-arm64
           git diff --exit-code -- .config/mise || {
             echo "STALE_LOCK: run mise lock --global --platform macos-arm64,linux-x64,linux-arm64 and commit .config/mise" >&2
             exit 1

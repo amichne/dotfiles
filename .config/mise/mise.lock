@@ -698,7 +698,6 @@ url = "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0
 version = "0.9.0"
 backend = "aqua:PaulJuliusMartinez/jless"
 specifiers = ["0.9.0"]
-unsupported_platforms = ["linux-arm64"]
 
 [tools.jless."platforms.linux-x64"]
 checksum = "sha256:a1e0eb63ef347adc649989ac5c7d2dc896df6d494622b953c86e3a248e733a93"
@@ -945,18 +944,19 @@ url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/802813808"
 version = "0.23.1"
 backend = "pipx:docutils"
 specifiers = ["0.23.1"]
-uv = { path = "locks/pipx-docutils/0.23.1", digest = "sha256:77666ecbfdcd31f8601591b37bbcb91139831d7ca178312ccbb74aa97d6f16e1" }
+uv = { path = "locks/pipx-docutils/0.23.1~03fe813c", digest = "sha256:c82d5af63c234d7ea009da8a2a5af507ed018e49bdbd9a9f3258c88007271691" }
 
-[[tools."pipx:grip"]]
-version = "4.6.2"
-backend = "pipx:grip"
-specifiers = ["4.6.2"]
+[tools."pipx:docutils".options]
+python = "3.13"
 
 [[tools."pipx:sphinx"]]
 version = "9.2.0"
 backend = "pipx:sphinx"
 specifiers = ["9.2.0"]
-uv = { path = "locks/pipx-sphinx/9.2.0", digest = "sha256:de137f6fe16bf4fd295dc6ec88f7dab1bae12ccee5de581c3144fec42c46e988" }
+uv = { path = "locks/pipx-sphinx/9.2.0~c97689a2", digest = "sha256:7462aac15f9be391c7327c9f8ab1baa5b74cc3f7496f5a4356cec23d04699712" }
+
+[tools."pipx:sphinx".options]
+python = "3.13"
 
 [[tools.pkl]]
 version = "0.33.1"
@@ -1002,6 +1002,26 @@ provenance = "github-attestations"
 checksum = "sha256:3b71a8a0cf3f1bdb8d65c2d06bf54575201ee4a62b7ec568e874af5c31022760"
 url = "https://github.com/pnpm/pnpm/releases/download/v12.26.0/pnpm-darwin-arm64.tar.gz"
 url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/819897787"
+provenance = "github-attestations"
+
+[[tools.python]]
+version = "3.13.18"
+backend = "core:python"
+specifiers = ["3.13"]
+
+[tools.python."platforms.linux-arm64"]
+checksum = "sha256:13df21530cd9a7b6eb08dc9ee3d8a20ddfc68bf4ab8b06c209d026d59a893291"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.13.18+20261201-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
+[tools.python."platforms.linux-x64"]
+checksum = "sha256:6b9a3ca15bd1a14613d89ad374d7bd2e020e7a5ac7df2ad0159fd10d8605a182"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.13.18+20261201-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
+[tools.python."platforms.macos-arm64"]
+checksum = "sha256:268742d897c489ab565f7d6d00079ddf27cf5960abae4901dfb9abe51a774474"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.13.18+20261201-aarch64-apple-darwin-install_only_stripped.tar.gz"
 provenance = "github-attestations"
 
 [[tools.ripgrep]]
@@ -1284,7 +1304,10 @@ repository_ids = { repository = "1078528927" }
 version = "1.38.0"
 backend = "pypi:yamllint"
 specifiers = ["1.38.0"]
-uv = { path = "locks/yamllint/1.38.0", digest = "sha256:e9c269593f17a0353a26afccd5c37b5778fe1c8e07d49c65a330ec500822e034" }
+uv = { path = "locks/yamllint/1.38.0~60b8ab58", digest = "sha256:64e256e65608816e179b6404aa0b957a9f3c2e430ecd54d889d80701e5c51c53" }
+
+[tools.yamllint.options]
+python = "3.13"
 
 [[tools.yarn]]
 version = "4.19.0"

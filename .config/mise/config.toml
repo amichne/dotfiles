@@ -43,7 +43,7 @@ ruff = "0.17.6"
 biome = "2.6.10"
 actionlint = "1.7.12"
 zizmor = "1.33.1"
-yamllint = "1.38.0"
+yamllint = { version = "1.38.0", python = "3.13" }
 cargo-deny = "0.22.3"
 "aqua:nextest-rs/nextest/cargo-nextest" = "0.9.152"
 "github:detekt/detekt" = { version = "1.23.8", asset_pattern = "detekt-cli-*.zip", strip_components = 1, bin_path = "bin" }
@@ -67,16 +67,16 @@ pkl = "0.33.1"
 jq = "1.8.2"
 yq = "4.54.3"
 fx = "40.0.2"
-jless = "0.9.0"
+# jless publishes no linux-arm64 build.
+jless = { version = "0.9.0", os = ["macos", "linux/x64"] }
 jnv = "0.7.1"
 lnav = "0.14.1"
 glow = "3.1.0"
 skate = "1.1.0"
 pandoc = "3.14"
 hugo = "0.171.1"
-"pipx:docutils" = "0.23.1"
-"pipx:grip" = "4.6.2"
-"pipx:sphinx" = "9.2.0"
+"pipx:docutils" = { version = "0.23.1", python = "3.13" }
+"pipx:sphinx" = { version = "9.2.0", python = "3.13" }
 "github:Y2Z/monolith" = { version = "2.12.0", matching = "monolith-cli", rename_exe = "monolith" }
 tealdeer = "1.9.1"
 tmux = "3.8"
