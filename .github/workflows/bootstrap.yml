@@ -1,0 +1,70 @@
+name: Bootstrap
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bootstrap-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bootstrap:
+    name: Bootstrap on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      # mise verifies GitHub artifact attestations through the API.
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Zsh is the system shell on macOS; the bootstrap installs no system packages.
+      - name: Provide the system Zsh on Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends zsh
+      # An empty HOME and a minimal PATH, as on a machine without root or a package manager.
+      - name: Bootstrap into an empty HOME
+        run: |
+          home="$RUNNER_TEMP/home"
+          mkdir -p "$home"
+          echo "BOOTSTRAP_HOME=$home" >> "$GITHUB_ENV"
+          env -i HOME="$home" PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPDIR="$RUNNER_TEMP" \
+            GITHUB_TOKEN="$GITHUB_TOKEN" sh scripts/bootstrap.sh
+      - name: Rerun the bootstrap without changes
+        run: |
+          output=$(env -i HOME="$BOOTSTRAP_HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPDIR="$RUNNER_TEMP" \
+            GITHUB_TOKEN="$GITHUB_TOKEN" sh scripts/bootstrap.sh)
+          printf '%s\n' "$output"
+          if printf '%s\n' "$output" | grep -E '^(linked|rewrote|fetched) '; then
+            echo "BOOTSTRAP_DRIFT: the second run changed HOME" >&2
+            exit 1
+          fi
+      - name: Start an interactive login Zsh with no startup failure
+        run: |
+          env -i HOME="$BOOTSTRAP_HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin TERM=dumb zsh -l -i -c '
+            print -r -- "startup result: $_SHELL_CONFIG_RESULT"
+            java -version && kotlinc -version && node --version && nvim --version | head -n 1
+            return "$_SHELL_CONFIG_RESULT"
+          '
+      - name: Confirm mise.lock matches the tool list
+        if: matrix.runner == 'ubuntu-24.04'
+        # The Python tools' dependency locks need the installed uv.
+        run: |
+          mise="$BOOTSTRAP_HOME/.local/bin/mise"
+          HOME="$BOOTSTRAP_HOME" MISE_GLOBAL_CONFIG_FILE="$PWD/.config/mise/config.toml" \
+            "$mise" exec uv -- "$mise" lock --global --platform macos-arm64,linux-x64,linux-arm64
+          git diff --exit-code -- .config/mise || {
+            echo "STALE_LOCK: run mise lock --global --platform macos-arm64,linux-x64,linux-arm64 and commit .config/mise" >&2
+            exit 1
+          }

@@ -2,20 +2,7 @@
 *
 !/.gitignore
 !/.python-version
-!/flake.nix
-!/flake.lock
-!/nix/
-!/nix/*.nix
-!/nix/*.json
-!/nix/host/
-!/nix/host/unset/
-!/nix/host/unset/default.nix
-!/nix/host/ci/
-!/nix/host/ci/default.nix
-!/templates/
-!/templates/project/
-!/templates/project/flake.nix
-!/templates/project/.envrc
+!/Brewfile
 !/.zshrc
 !/.zshenv
 !/.zprofile
@@ -27,8 +14,7 @@
 !/.github/workflows/
 !/.github/workflows/sandbox.yml
 !/.github/workflows/pages.yml
-!/.github/workflows/nix.yml
-!/.github/workflows/image.yml
+!/.github/workflows/bootstrap.yml
 !/.gradle/
 !/.gradle/init.d/
 !/.gradle/init.d/cache-retention.init.gradle.kts
@@ -48,6 +34,9 @@
 !/.config/ghostty/themes/Neon Arcade
 !/.config/mise/
 !/.config/mise/config.toml
+!/.config/mise/mise.lock
+!/.config/mise/locks/
+!/.config/mise/locks/**
 !/.config/nvim/
 !/.config/nvim/**
 !/.config/worktree-reclaim.toml
@@ -103,7 +92,7 @@
 !/docs/ayi-commands.md
 !/docs/configuration.md
 !/docs/index.md
-!/docs/nix.md
+!/docs/install.md
 !/docs/pi.md
 !/docs/repository.md
 !/docs/testing.md
@@ -113,6 +102,7 @@
 !/scripts/*.py
 !/scripts/*.py.lock
 !/scripts/check.sh
+!/scripts/bootstrap.sh
 !/tests/
 !/tests/*.py
 !/tests/*.mjs

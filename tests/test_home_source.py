@@ -72,6 +72,7 @@ def test_repository_contains_only_current_source_owners() -> None:
     roots = {Path(p).parts[0] for p in result.stdout.split("\0") if p and (ROOT / p).exists()}
     assert roots == {
         ".agents",
+        "Brewfile",
         ".config",
         ".github",
         ".gitignore",
@@ -87,14 +88,10 @@ def test_repository_contains_only_current_source_owners() -> None:
         "docs",
         "pyproject.toml",
         "scripts",
-        "templates",
         "tests",
         "uv.lock",
         "zensical.toml",
         "AGENTS.md",
-        "flake.lock",
-        "flake.nix",
-        "nix",
     }
 
 
@@ -206,22 +203,43 @@ def test_login_shell_only_prepares_paths(home: Home) -> None:
     assert not log.exists()
 
 
-def test_login_prefers_nix_profiles_then_brew_to_local_links(home: Home) -> None:
-    # NIX_PROFILES is whitespace-separated, lowest priority first.
-    profiles = [home.path.parent / "nix-low", home.path.parent / "nix-high"]
-    for profile in profiles:
-        (profile / "bin").mkdir(parents=True)
-        (profile / "bin/uv").symlink_to(home.tools / "uv")
-    home.env["NIX_PROFILES"] = " ".join(str(p) for p in profiles)
+def test_login_orders_mise_shims_then_local_bin_then_brew(home: Home) -> None:
+    shims = home.path / ".local/share/mise/shims"
+    shims.mkdir(parents=True)
+    local_bin = home.path / ".local/bin"
     brew_bin = Path(home.env["HOMEBREW_PREFIX"]) / "bin"
-    (brew_bin / "uv").symlink_to(home.tools / "uv")
+    for directory in (shims, local_bin, brew_bin):
+        (directory / "uv").symlink_to(home.tools / "uv")
+    for directory in (local_bin, brew_bin):
+        (directory / "local-only").symlink_to("/usr/bin/true")
     (brew_bin / "brew-only").symlink_to("/usr/bin/true")
-    (home.path / ".local/bin/uv").symlink_to(home.tools / "uv")
-    result = home.run("/bin/zsh", "-dlc", "whence -p uv brew-only")
+    result = home.run(
+        "/bin/zsh",
+        "-dlc",
+        'whence -p uv local-only brew-only; print -r -- "$MISE_GLOBAL_CONFIG_FILE"',
+    )
+    assert result.returncode == 0, result.stderr
     assert result.stdout.splitlines() == [
-        str(profiles[1] / "bin/uv"),
+        str(shims / "uv"),
+        str(local_bin / "local-only"),
         str(brew_bin / "brew-only"),
+        str(home.path / ".config/mise/config.toml"),
     ]
+
+
+def test_plugins_load_only_from_the_fetched_root(home: Home) -> None:
+    _ = prepare_integrations(home)
+    del home.env["ZSH_PLUGIN_ROOT"]
+    result = home.run(
+        "/bin/zsh",
+        "-d",
+        "-i",
+        "-c",
+        'print -r -- "$ZSH_PLUGIN_ROOT"; return "$_SHELL_CONFIG_RESULT"',
+    )
+    assert result.returncode == 127
+    assert result.stdout.strip() == str(home.path / ".local/share/dotfiles/zsh-plugins")
+    assert "stage=zsh-autosuggestions outcome=missing-plugin" in result.stderr
 
 
 def test_local_environment_and_profile_load_after_the_source(home: Home) -> None:
@@ -231,17 +249,6 @@ def test_local_environment_and_profile_load_after_the_source(home: Home) -> None
     result = home.run("/bin/zsh", "-dlc", 'print -r -- "$LOCAL_ENV" "$path[1]"')
     assert result.returncode == 0, result.stderr
     assert result.stdout.split() == ["env", str(extra)]
-
-
-def test_login_prefers_brew_to_an_old_local_shim(home: Home) -> None:
-    brew_bin = Path(home.env["HOMEBREW_PREFIX"]) / "bin"
-    (brew_bin / "uv").symlink_to(home.tools / "uv")
-    (home.path / ".local/bin/uv").symlink_to(home.tools / "uv")
-    result = home.run("/bin/zsh", "-dlc", 'whence -p uv; print -r -- "$MISE_GLOBAL_CONFIG_FILE"')
-    assert result.stdout.splitlines() == [
-        str(brew_bin / "uv"),
-        str(home.path / ".config/mise/config.toml"),
-    ]
 
 
 def test_diffnav_theme_respects_personal_preferences(home: Home) -> None:

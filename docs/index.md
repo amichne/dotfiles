@@ -1,8 +1,9 @@
 # Dotfiles
 
-A Nix flake builds the system, the shell, Git aliases, and the Starship theme from pinned inputs.
+This checkout holds the Zsh setup, Git aliases, the Starship theme, Neovim, and Ghostty settings.
+mise installs the pinned tools and `scripts/bootstrap.sh` links HOME to the checkout, without root.
 
-- Read [Nix system configuration](nix.md) to apply, update, or roll back.
+- Read [Install](install.md) to bootstrap a machine, add a tool, or install the Homebrew extras.
 - Read [configuration](configuration.md) for shell dependencies and public files.
 - Read [worktrees](worktrees.md) for the worktree root and cleanup.
 - Read [Pi setup](pi.md) for public Pi resources and the Kast extension.

@@ -1,6 +1,6 @@
 # Configuration
 
-`.zprofile` orders `PATH` as Nix profiles, Homebrew, `~/.local/bin`, then mise shims.
+`.zprofile` orders `PATH` as mise shims, `~/.local/bin`, then Homebrew when it is installed.
 `.zshrc` adds interactive history, completion, key bindings, and tool integrations.
 It reads an optional `.zshrc.local` before tool initialization.
 `.zshenv.local` and `.zprofile.local` hold machine-specific environment and path additions.
@@ -8,21 +8,16 @@ These files remain private.
 
 ## Install tools
 
-Nix installs every tool from the nixpkgs revision pinned in `flake.lock`.
-`nix/packages.json` lists them by nixpkgs attribute path: `core` for every machine and
-`development` for the language servers and the other developer tools.
-The core set includes the Temurin 25 JDK and the Kotlin compiler; nix-darwin sets `JAVA_HOME`.
-`nix/homebrew.json` declares the casks and the formulae that stay on Homebrew; read [Homebrew](nix.md#homebrew).
-Read [Nix system configuration](nix.md) to apply, update, or roll back.
+mise installs every command-line tool at the exact version in `.config/mise/config.toml`,
+from the downloads pinned in `.config/mise/mise.lock`; read [Install](install.md).
+The tool list includes the Temurin 25 JDK and the Kotlin compiler; `mise activate` sets `JAVA_HOME`.
+`Brewfile` lists the optional Homebrew applications, services, and native tools; read [Homebrew extras](install.md#homebrew-extras).
 
-To add a tool, add its nixpkgs attribute to `nix/packages.json` and its command to `nix/checks.nix`.
-An unknown attribute fails evaluation. An unfree package also needs its name in
-`nixpkgs.config.allowUnfreePredicate` in `nix/darwin.nix`.
-
-mise no longer installs global tools. `.config/mise/config.toml` keeps its offline settings,
-and projects can still pin their own versions in a `mise.toml`.
+To add a tool, add its line to `.config/mise/config.toml`, refresh the lock, and rerun `scripts/bootstrap.sh`.
+A command the shell setup needs also belongs in `REQUIRED_COMMANDS` in `scripts/home.py`, which `home.py check` examines.
+Projects can still pin their own versions in a `mise.toml`.
 Shell startup initializes mise offline.
-`ZSH_PLUGIN_ROOT` selects the directory for the two Zsh plugins; nix-darwin sets it.
+`ZSH_PLUGIN_ROOT` selects the directory for the two Zsh plugins; `.zshenv` defaults it to where `scripts/home.py plugins` fetches them.
 
 ## Managed Zsh completions
 

@@ -25,6 +25,7 @@ SHELL_SOURCE = (
     ".local/bin/git-recents",
     ".local/bin/shell-prompt",
     "scripts/check.sh",
+    "scripts/bootstrap.sh",
 )
 
 # `node --check` parses .ts as JavaScript on some Node releases. Strip types with
@@ -87,7 +88,7 @@ def main() -> int:
         ["uv", "run", "--locked", "pytest", "-q"],
         *(
             ["uv", "lock", "--check", "--script", name]
-            for name in (*PYTHON_SOURCE[2:], "scripts/worktrees.py")
+            for name in (*PYTHON_SOURCE[2:], "scripts/worktrees.py", "scripts/home.py")
         ),
         ["uv", "lock", "--check", "--script", "scripts/sandbox.py"],
         ["uv", "run", "--locked", "--script", "scripts/sandbox.py", "--self-test"],
