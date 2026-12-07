@@ -31,8 +31,11 @@ if [ ! -x "$mise" ]; then
     MISE_VERSION=$mise_version MISE_INSTALL_PATH=$mise MISE_INSTALL_HELP=0 sh "$installer"
 fi
 
-# Use the checkout's tool list and lock, as .zshenv does for every shell.
+# Use the checkout's tool list and lock, as .zshenv does for every shell, and
+# find mise where .zprofile does.
 export MISE_GLOBAL_CONFIG_FILE="$root/.config/mise/config.toml"
+PATH="$(dirname -- "$mise"):$PATH"
+export PATH
 printf '==> tools from %s\n' "$MISE_GLOBAL_CONFIG_FILE"
 "$mise" install --locked
 
