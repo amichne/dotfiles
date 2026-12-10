@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import os
+import stat
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -114,3 +116,37 @@ def test_named_failures_for_usage_and_environment(empty: EmptyHome) -> None:
     result = empty.run("link")
     assert result.returncode == 78
     assert "missing-home" in result.stderr
+
+
+def test_link_merges_only_the_owned_claude_settings_keys(empty: EmptyHome) -> None:
+    owned = json.loads((ROOT / ".config/claude/settings.json").read_text())
+    target = empty.path / ".claude/settings.json"
+    # A missing settings file is created private to the user.
+    result = empty.run("link")
+    assert result.returncode == 0, result.stderr
+    assert "merged the checkout's keys into ~/.claude/settings.json" in result.stdout
+    assert json.loads(target.read_text()) == owned
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600
+    # Keys the checkout does not own survive, and an owned key is restored.
+    _ = target.write_text(json.dumps({"model": "private", **{key: "stale" for key in owned}}))
+    target.chmod(0o640)
+    result = empty.run("link")
+    assert result.returncode == 0, result.stderr
+    assert json.loads(target.read_text()) == {"model": "private", **owned}
+    assert stat.S_IMODE(target.stat().st_mode) == 0o640
+    assert not (target.parent / f"settings.json{BACKUP}").exists()
+    assert empty.run("link").stdout == ""
+    assert "entry-drifted: ~/.claude/settings.json" not in empty.run("check").stderr
+
+
+def test_link_leaves_invalid_claude_settings_alone(empty: EmptyHome) -> None:
+    target = empty.path / ".claude/settings.json"
+    target.parent.mkdir()
+    _ = target.write_text("{ not json")
+    result = empty.run("link")
+    assert result.returncode == 1
+    assert "merge-target-invalid: ~/.claude/settings.json is not valid JSON" in result.stderr
+    assert target.read_text() == "{ not json"
+    # The other entries are still linked.
+    assert os.readlink(empty.path / ".zshenv") == str(ROOT / ".zshenv")
+    assert "entry-drifted: ~/.claude/settings.json" in empty.run("check").stderr

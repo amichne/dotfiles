@@ -16,8 +16,10 @@ Needs no root. `link` and `check` work offline; `plugins` fetches from GitHub.
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -25,13 +27,15 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import assert_never
+from typing import assert_never, cast
 
 USAGE = """Usage: home.py link | plugins | check
-  link     link HOME entries to this checkout and write the generated files
+  link     link HOME entries to this checkout, write the generated files,
+           and merge the checkout's keys into the merged settings files
   plugins  fetch the pinned Zsh plugins into $XDG_DATA_HOME/dotfiles/zsh-plugins
   check    report entries, plugins, and commands that differ, without changing them
 An existing file that is not this checkout's entry moves to <name>.before-dotfiles.
+A merged settings file keeps every key the checkout does not own and is never moved aside.
 """
 
 BACKUP_SUFFIX = ".before-dotfiles"
@@ -53,6 +57,9 @@ LINKED_FILES = (
 # Pi writes its own state beside these files, so each tracked file is linked on its own.
 LINKED_TREES = (".pi/agent",)
 GHOSTTY_CONFIG = ".config/ghostty/config.ghostty"
+# Claude Code rewrites its settings file and keeps private keys in it, so the checkout owns
+# only the top-level keys of each fragment: (HOME settings file, checkout fragment).
+MERGED_FILES = ((".claude/settings.json", ".config/claude/settings.json"),)
 
 # Commands the shell setup and the editor need; mise or the system provides each one.
 REQUIRED_COMMANDS = (
@@ -146,7 +153,47 @@ class Written:
     text: str
 
 
-type Entry = Link | Written
+type JsonObject = dict[str, object]
+
+
+@dataclass(frozen=True)
+class Merged:
+    path: str
+    source: str
+    owned: JsonObject
+
+
+type Entry = Link | Written | Merged
+
+
+@dataclass(frozen=True)
+class FragmentMissing:
+    pass
+
+
+@dataclass(frozen=True)
+class InvalidJson:
+    detail: str
+
+
+@dataclass(frozen=True)
+class NotAnObject:
+    pass
+
+
+@dataclass(frozen=True)
+class NotARegularFile:
+    pass
+
+
+@dataclass(frozen=True)
+class Absent:
+    pass
+
+
+type JsonFailure = InvalidJson | NotAnObject
+type FragmentFailure = FragmentMissing | JsonFailure
+type TargetFailure = NotARegularFile | JsonFailure
 
 
 @dataclass(frozen=True)
@@ -181,7 +228,27 @@ class SourceMissing:
     path: str
 
 
-type EntryOutcome = Unchanged | Created | Rewritten | MovedAside | BackupOccupied | SourceMissing
+@dataclass(frozen=True)
+class KeysMerged:
+    path: str
+
+
+@dataclass(frozen=True)
+class MergeTargetInvalid:
+    path: str
+    failure: TargetFailure
+
+
+type EntryOutcome = (
+    Unchanged
+    | Created
+    | Rewritten
+    | MovedAside
+    | BackupOccupied
+    | SourceMissing
+    | KeysMerged
+    | MergeTargetInvalid
+)
 
 
 @dataclass(frozen=True)
@@ -249,7 +316,13 @@ class MissingGit:
     pass
 
 
-type Rejected = MissingHome | NotACheckout | MissingGit
+@dataclass(frozen=True)
+class InvalidFragment:
+    path: str
+    failure: FragmentFailure
+
+
+type Rejected = MissingHome | NotACheckout | MissingGit | InvalidFragment
 
 
 def absolute(value: str | None) -> Path | None:
@@ -294,14 +367,52 @@ def ghostty_config(layout: Layout) -> str:
     )
 
 
-def entries(layout: Layout, git: str) -> tuple[Entry, ...] | NotACheckout:
-    linked: list[Entry] = [Link(path) for path in LINKED_FILES]
+def parse_object(text: str) -> JsonObject | JsonFailure:
+    try:
+        value: object = json.loads(text)
+    except json.JSONDecodeError as error:
+        return InvalidJson(f"line {error.lineno} column {error.colno}: {error.msg}")
+    if not isinstance(value, dict):
+        return NotAnObject()
+    return cast(JsonObject, value)
+
+
+def read_fragment(source: Path) -> JsonObject | FragmentFailure:
+    if not source.is_file():
+        return FragmentMissing()
+    return parse_object(source.read_text("utf-8"))
+
+
+def read_target(target: Path) -> JsonObject | Absent | TargetFailure:
+    if not occupied(target):
+        return Absent()
+    if target.is_symlink() or not target.is_file():
+        return NotARegularFile()
+    return parse_object(target.read_text("utf-8"))
+
+
+def owns_current(current: JsonObject, owned: JsonObject) -> bool:
+    return all(key in current and current[key] == value for key, value in owned.items())
+
+
+def entries(layout: Layout, git: str) -> tuple[Entry, ...] | NotACheckout | InvalidFragment:
+    listed: list[Entry] = [Link(path) for path in LINKED_FILES]
     for tree in LINKED_TREES:
         files = tracked_files(git, layout.source, tree)
         if isinstance(files, NotACheckout):
             return files
-        linked.extend(Link(path) for path in files)
-    return (*linked, Written(GHOSTTY_CONFIG, ghostty_config(layout)))
+        listed.extend(Link(path) for path in files)
+    listed.append(Written(GHOSTTY_CONFIG, ghostty_config(layout)))
+    for path, source in MERGED_FILES:
+        owned = read_fragment(layout.source / source)
+        match owned:
+            case dict():
+                listed.append(Merged(path, source, owned))
+            case FragmentMissing() | InvalidJson() | NotAnObject():
+                return InvalidFragment(source, owned)
+            case _:
+                assert_never(owned)
+    return tuple(listed)
 
 
 def occupied(path: Path) -> bool:
@@ -317,6 +428,9 @@ def is_current(layout: Layout, entry: Entry) -> bool:
             return (
                 not target.is_symlink() and target.is_file() and target.read_text("utf-8") == text
             )
+        case Merged(_, _, owned):
+            current = read_target(target)
+            return isinstance(current, dict) and owns_current(current, owned)
         case _:
             assert_never(entry)
 
@@ -328,7 +442,7 @@ def was_written_here(target: Path) -> bool:
         return stream.readline() == WRITTEN_HEADER
 
 
-def place(layout: Layout, entry: Entry) -> None:
+def place(layout: Layout, entry: Link | Written) -> None:
     target = layout.home / entry.path
     target.parent.mkdir(parents=True, exist_ok=True)
     match entry:
@@ -340,7 +454,54 @@ def place(layout: Layout, entry: Entry) -> None:
             assert_never(entry)
 
 
+def write_atomically(target: Path, text: str, mode: int) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, name = tempfile.mkstemp(prefix=f".{target.name}.", dir=target.parent)
+    staging = Path(name)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            _ = stream.write(text)
+        staging.chmod(mode)
+        _ = staging.replace(target)
+    except BaseException:
+        staging.unlink(missing_ok=True)
+        raise
+
+
+def merged_text(current: JsonObject, owned: JsonObject) -> str:
+    return json.dumps({**current, **owned}, indent=2, ensure_ascii=False) + "\n"
+
+
+def merge_entry(layout: Layout, entry: Merged) -> EntryOutcome:
+    target = layout.home / entry.path
+    current = read_target(target)
+    match current:
+        case Absent():
+            write_atomically(target, merged_text({}, entry.owned), 0o600)
+            return KeysMerged(entry.path)
+        case dict():
+            if owns_current(current, entry.owned):
+                return Unchanged(entry.path)
+            mode = stat.S_IMODE(target.stat().st_mode)
+            write_atomically(target, merged_text(current, entry.owned), mode)
+            return KeysMerged(entry.path)
+        case NotARegularFile() | InvalidJson() | NotAnObject():
+            return MergeTargetInvalid(entry.path, current)
+        case _:
+            assert_never(current)
+
+
 def apply_entry(layout: Layout, entry: Entry) -> EntryOutcome:
+    match entry:
+        case Merged():
+            return merge_entry(layout, entry)
+        case Link() | Written():
+            return replace_entry(layout, entry)
+        case _:
+            assert_never(entry)
+
+
+def replace_entry(layout: Layout, entry: Link | Written) -> EntryOutcome:
     target = layout.home / entry.path
     match entry:
         case Link(path):
@@ -451,8 +612,32 @@ def report_entry(outcome: EntryOutcome) -> bool:
         case SourceMissing(path):
             print(f"home: source-missing: {path} is not in the checkout", file=sys.stderr)
             return False
+        case KeysMerged(path):
+            print(f"merged the checkout's keys into ~/{path}")
+            return True
+        case MergeTargetInvalid(path, failure):
+            print(
+                f"home: merge-target-invalid: ~/{path} {describe(failure)}; "
+                "repair or remove it, then rerun",
+                file=sys.stderr,
+            )
+            return False
         case _:
             assert_never(outcome)
+
+
+def describe(failure: FragmentFailure | TargetFailure) -> str:
+    match failure:
+        case FragmentMissing():
+            return "is not in the checkout"
+        case InvalidJson(detail):
+            return f"is not valid JSON ({detail})"
+        case NotAnObject():
+            return "is not a JSON object"
+        case NotARegularFile():
+            return "is not a regular file"
+        case _:
+            assert_never(failure)
 
 
 def report_plugin(outcome: PluginOutcome) -> bool:
@@ -497,6 +682,9 @@ def report_rejected(rejected: Rejected) -> int:
         case MissingGit():
             print("home: missing-git: install git and put it on PATH", file=sys.stderr)
             return 69
+        case InvalidFragment(path, failure):
+            print(f"home: invalid-fragment: {path} {describe(failure)}", file=sys.stderr)
+            return 65
         case _:
             assert_never(rejected)
 
@@ -516,7 +704,7 @@ def main(argv: list[str], environ: Mapping[str, str]) -> int:
     if isinstance(git, MissingGit):
         return report_rejected(git)
     listed = entries(layout, git)
-    if isinstance(listed, NotACheckout):
+    if isinstance(listed, NotACheckout | InvalidFragment):
         return report_rejected(listed)
     match command:
         case Command.LINK:

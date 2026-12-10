@@ -48,6 +48,10 @@ Each entry is a symbolic link to the file of the same path in the checkout, so a
 | `~/.pi/agent/…` | a link for each tracked file under `.pi/agent` |
 | `~/.gradle/init.d/cache-retention.init.gradle.kts` | link |
 | `~/.config/ghostty/config.ghostty` | written: the theme, the cursor shader, and an optional `config.local` |
+| `~/.claude/settings.json` | merged: the top-level keys of `.config/claude/settings.json` replace the same keys; Claude Code keeps every other key |
+
+A merged entry is never moved aside. `link` writes it with the same mode, or `0600` when it creates the file.
+If the file is not a JSON object, `link` leaves it alone, reports `merge-target-invalid`, and exits with status 1.
 
 When an entry's path already holds another file, `link` renames it to `<name>.before-dotfiles` and reports it.
 If that backup name is also taken, `link` leaves both files alone, reports `backup-occupied`, and exits with status 1.
