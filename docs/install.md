@@ -82,6 +82,21 @@ Run `scripts/bootstrap.sh` again to install the change.
 
 mise provides the Temurin 25 JDK; `mise activate` in `.zshrc` sets `JAVA_HOME` for interactive shells and the programs they start.
 
+## Cloud agent environments
+
+`scripts/cloud-agents.sh` installs the personal Slopsentral plugins in a Claude Code or Codex cloud environment.
+It does not install HOME files or tools. Add these lines to the environment's setup script, and name each host to set up:
+
+```sh
+f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/amichne/dotfiles/main/scripts/cloud-agents.sh -o "$f" && sh "$f" claude
+```
+
+Use `codex` in place of `claude` for a Codex environment, or name both.
+The script holds the plugin list and runs Slopsentral's `cloud-setup.sh`, which installs the plugins.
+A missing or unsupported host stops the setup with status 64.
+A failed download or install step is reported and does not stop the session; set `CLOUD_AGENTS_STRICT=1` to exit with status 1.
+Each new container fetches `main`, so a pushed change applies to the next fresh session.
+
 ## Homebrew extras
 
 On a Mac where Homebrew is installed, `Brewfile` lists what mise cannot supply:

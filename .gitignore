@@ -105,6 +105,7 @@
 !/scripts/*.py.lock
 !/scripts/check.sh
 !/scripts/bootstrap.sh
+!/scripts/cloud-agents.sh
 !/tests/
 !/tests/*.py
 !/tests/*.mjs

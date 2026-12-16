@@ -16,8 +16,8 @@ When writing prose for this repository, use its [writing guide](writing.md).
   `.config/zsh/functions` owns the autoloaded functions.
 - `.config/mise/config.toml` owns the installed tools, `.config/mise/mise.lock` and
   `.config/mise/locks/` their pinned downloads, `scripts/home.py` the HOME entries, the Zsh
-  plugins, and the required commands, `scripts/bootstrap.sh` the install order, and `Brewfile`
-  the optional Homebrew extras. Read [Install](install.md).
+  plugins, and the required commands, `scripts/bootstrap.sh` the install order, `scripts/cloud-agents.sh` the Slopsentral
+  plugins of cloud agent environments, and `Brewfile` the optional Homebrew extras. Read [Install](install.md).
 - `.local/bin/keys` owns the shortcut browser; `.config/shell-prompt` owns Git
   prompt context.
 - `.local/bin/dotfiles` runs worktree reclaim.

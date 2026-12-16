@@ -26,6 +26,7 @@ SHELL_SOURCE = (
     ".local/bin/shell-prompt",
     "scripts/check.sh",
     "scripts/bootstrap.sh",
+    "scripts/cloud-agents.sh",
 )
 
 # `node --check` parses .ts as JavaScript on some Node releases. Strip types with
