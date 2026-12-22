@@ -270,7 +270,7 @@ See [Atuin output capture](https://docs.atuin.sh/main/guide/output-capture/) for
 storage, retention, and exclusion settings.
 
 `~/.pi/agent` holds Pi configuration, public instructions, agents, prompts, and LSP settings.
-Use [Pi setup](pi.md) for the public inventory and Kast registration.
+Use [Pi setup](pi.md) for the public inventory and the Kast plugin.
 
 Use `nvim '+checkhealth editor'` for editor diagnostics.
 

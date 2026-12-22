@@ -164,32 +164,34 @@ The source review compared the published packages on October 17, 2026.
 
 The local tool adds separate durations and explicit timeout policies without another delegation runtime.
 
-## Kast extension
+## Kast plugin
 
 Install Pi and Kast before this step.
-Register the extension in that directory:
+Install the Kast plugin with the agent command:
 
 ```sh
-kast connect pi --destination "$HOME/.pi/agent"
-kast status --json
+kast agent install pi
+pi list
 ```
 
-The status report must contain a `PI` entry under `registrations.value`.
-Its `directory` must resolve to `~/.pi/agent`.
-Its `destination` must resolve to `~/.pi/agent/extensions/kast.ts`.
+`pi list` must name a package path that ends in `plugins/kast`.
+Kast runs Pi's own `pi install`, which records that path under `packages` in `~/.pi/agent/settings.json`.
+The Git ignore rules keep `settings.json` out of the public inventory.
 
-Start a fresh Pi session after registration:
+Start a fresh Pi session so that Pi loads the plugin:
 
 ```sh
 pi
 ```
 
-Kast owns the installed extension and its registration.
-The Git ignore rules exclude `extensions/kast.ts` from the public inventory.
-Use Kast commands to manage that file.
+The plugin holds the Kast skill and a session hook.
+Pi runs the `kast` command in a shell.
 
-`kast status` reports where Kast is set up.
-A live Pi session must load the extension before it can call Kast tools.
+Use Kast commands to manage the plugin:
+
+- `kast upgrade` also updates the plugin.
+- `kast agent refresh` updates a plugin that is older than the installed Kast.
+- `kast agent remove pi` disconnects Pi.
 
 The [archived Ayi repository](https://github.com/amichne/ayi) contains the former `ayi` task commands and installer.
 
