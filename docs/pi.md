@@ -1,10 +1,33 @@
 # Pi setup
 
-This setup uses `~/.pi/agent` as the Pi directory.
-Dotfiles tracks public Pi resources there.
-Pi keeps authentication and session data private.
+## Restore Pi
 
-The checkout contains the public files under `.pi/agent/`. Manage their placement and Pi packages separately from the shell layer.
+Run this command from the checkout on a new machine with Git, uv, curl, Node.js, Pi, Kast and Worktrunk on `PATH`.
+Use Pi's default agent directory (`~/.pi/agent`).
+
+```sh
+scripts/home.py pi
+pi list
+```
+
+The command checks the Slopsentral installer against its pinned SHA-256 digest before changing Pi files.
+It links the public resources below and merges the preferences from `.config/pi/settings.json`.
+It then installs Slopsentral and pi-claude-code at the versions pinned in `scripts/home.py`.
+Kast registers its Pi package and MCP server, and Worktrunk installs its activity extension.
+Each installer records paths for this machine. If one fails, earlier steps remain in place.
+Fix the reported problem and rerun the command. If Slopsentral asks you to run recovery from the original working directory, use `~/.pi/agent/dotfiles-setup`.
+
+Start Pi and sign in to the provider on each machine.
+The default model requires access to `openai-codex/gpt-6.3-astra`.
+Credentials, sessions, trust decisions, private instructions and generated registrations stay outside Git.
+
+## Update preferences
+
+Edit `.config/pi/settings.json` in the checkout to share a preference.
+The normal [bootstrap](install.md) applies those keys without running the Pi installers. To apply them offline, run `scripts/home.py link`.
+They leave other keys, including local packages, themes and extensions, alone.
+Pi can rewrite its own settings file without changing the checkout.
+Run `/reload` after a settings change. Restart Pi after installing integrations.
 
 ## Public resources
 
@@ -45,7 +68,7 @@ After a change to the extension, use `/reload` in Pi.
 
 ## Delegate work
 
-Install the reviewed package version:
+Delegation is optional. To enable it, install the reviewed package version:
 
 ```sh
 pi install npm:pi-subagents@0.79.0
@@ -166,8 +189,7 @@ The local tool adds separate durations and explicit timeout policies without ano
 
 ## Kast plugin
 
-Install Pi and Kast before this step.
-Install the Kast plugin with the agent command:
+To register Kast separately after installing Pi and Kast, run:
 
 ```sh
 kast agent install pi
@@ -176,7 +198,7 @@ pi list
 
 `pi list` must name a package path that ends in `plugins/kast`.
 Kast runs Pi's own `pi install`, which records that path under `packages` in `~/.pi/agent/settings.json`.
-The Git ignore rules keep `settings.json` out of the public inventory.
+The Git ignore rules exclude the live `~/.pi/agent/settings.json` file.
 
 Start a fresh Pi session so that Pi loads the plugin:
 

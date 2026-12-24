@@ -1,0 +1,14 @@
+{
+  "defaultProvider": "openai-codex",
+  "defaultModel": "gpt-6.3-astra",
+  "defaultThinkingLevel": "high",
+  "treeFilterMode": "default",
+  "theme": "dark/system",
+  "enableSkillCommands": true,
+  "hideThinkingBlock": false,
+  "editorPaddingX": 2,
+  "enableInstallTelemetry": false,
+  "steeringMode": "all",
+  "doubleEscapeAction": "tree",
+  "followUpMode": "one-at-a-time"
+}

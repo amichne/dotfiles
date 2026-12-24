@@ -36,7 +36,7 @@ Behind a TLS-inspecting proxy, point `SSL_CERT_FILE` at the proxy's CA bundle.
 
 ## HOME entries
 
-Each entry is a symbolic link to the file of the same path in the checkout, so an edit takes effect without a rebuild.
+Edits to linked files take effect without a rebuild. Run `scripts/home.py link` to update written and merged files.
 
 | Entry | Kind |
 |---|---|
@@ -46,6 +46,7 @@ Each entry is a symbolic link to the file of the same path in the checkout, so a
 | `~/.config/starship.toml`, `~/.config/nvim/init.lua`, `~/.config/mise/config.toml` | link |
 | `~/.config/ghostty/themes/Neon Arcade` | link |
 | `~/.pi/agent/…` | a link for each tracked file under `.pi/agent` |
+| `~/.pi/agent/settings.json` | merged from `.config/pi/settings.json`; [restore Pi integrations](pi.md#restore-pi) separately |
 | `~/.gradle/init.d/cache-retention.init.gradle.kts` | link |
 | `~/.config/ghostty/config.ghostty` | written: the theme, the cursor shader, and an optional `config.local` |
 | `~/.claude/settings.json` | merged: the top-level keys of `.config/claude/settings.json` replace the same keys; Claude Code keeps every other key |
