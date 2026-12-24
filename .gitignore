@@ -28,6 +28,8 @@
 !/.config/austincomplete/recipes/*.json
 !/.config/claude/
 !/.config/claude/settings.json
+!/.config/pi/
+!/.config/pi/settings.json
 !/.config/git/
 !/.config/git/config
 !/.config/ghostty/

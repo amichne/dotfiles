@@ -11,11 +11,12 @@
 # ///
 """Link HOME to this checkout, fetch the pinned Zsh plugins, and check the result.
 
-Needs no root. `link` and `check` work offline; `plugins` fetches from GitHub.
+Needs no root. `link` and `check` work offline; `plugins` and `pi` fetch dependencies.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -29,10 +30,11 @@ from enum import Enum
 from pathlib import Path
 from typing import assert_never, cast
 
-USAGE = """Usage: home.py link | plugins | check
+USAGE = """Usage: home.py link | plugins | pi | check
   link     link HOME entries to this checkout, write the generated files,
            and merge the checkout's keys into the merged settings files
   plugins  fetch the pinned Zsh plugins into $XDG_DATA_HOME/dotfiles/zsh-plugins
+  pi       restore only Pi files and install the Pi integrations (requires network access)
   check    report entries, plugins, and commands that differ, without changing them
 An existing file that is not this checkout's entry moves to <name>.before-dotfiles.
 A merged settings file keeps every key the checkout does not own and is never moved aside.
@@ -57,9 +59,17 @@ LINKED_FILES = (
 # Pi writes its own state beside these files, so each tracked file is linked on its own.
 LINKED_TREES = (".pi/agent",)
 GHOSTTY_CONFIG = ".config/ghostty/config.ghostty"
-# Claude Code rewrites its settings file and keeps private keys in it, so the checkout owns
-# only the top-level keys of each fragment: (HOME settings file, checkout fragment).
-MERGED_FILES = ((".claude/settings.json", ".config/claude/settings.json"),)
+# Both agents rewrite their settings. Own only the top-level keys in each fragment.
+MERGED_FILES = (
+    (".claude/settings.json", ".config/claude/settings.json"),
+    (".pi/agent/settings.json", ".config/pi/settings.json"),
+)
+
+SLOPSENTRAL_VERSION = "4.0.54"
+SLOPSENTRAL_SHA256 = "f092db2055deddd5aeffa7aca97fd991f733fa611343bdffa2b9cfd253c2b8ef"
+PI_CLAUDE_CODE = (
+    "git:github.com/earendil-works/pi-claude-code@53f46bb5f05ac97c01f077b5bc7b6bb765ce415f"
+)
 
 # Commands the shell setup and the editor need; mise or the system provides each one.
 REQUIRED_COMMANDS = (
@@ -99,6 +109,7 @@ REQUIRED_COMMANDS = (
 class Command(Enum):
     LINK = "link"
     PLUGINS = "plugins"
+    PI = "pi"
     CHECK = "check"
 
 
@@ -689,6 +700,55 @@ def report_rejected(rejected: Rejected) -> int:
             assert_never(rejected)
 
 
+def restore_pi(layout: Layout, listed: Iterable[Entry], environ: Mapping[str, str]) -> int:
+    agent = layout.home / ".pi/agent"
+    override = environ.get("PI_CODING_AGENT_DIR")
+    if override is not None and Path(override) != agent:
+        print("home: pi-directory-conflict: unset PI_CODING_AGENT_DIR", file=sys.stderr)
+        return 78
+    for tool in ("curl", "node", "pi", "wt", "kast"):
+        if not shutil.which(tool):
+            print(f"home: missing-command: install {tool} and put it on PATH", file=sys.stderr)
+            return 69
+
+    url = (
+        "https://github.com/amichne/slopsentral/releases/download/"
+        f"slopsentral-v{SLOPSENTRAL_VERSION}/setup-pi.mts"
+    )
+    download = subprocess.run(
+        ["curl", "-q", "-fsSL", "--proto", "=https", "--max-time", "120", url],
+        stdout=subprocess.PIPE,
+        check=False,
+    )
+    if download.returncode:
+        return download.returncode
+    if hashlib.sha256(download.stdout).hexdigest() != SLOPSENTRAL_SHA256:
+        print("home: pi-installer-mismatch: check the Slopsentral release", file=sys.stderr)
+        return 65
+
+    for entry in listed:
+        if entry.path.startswith(".pi/agent/") and not report_entry(apply_entry(layout, entry)):
+            return 1
+
+    # Slopsentral records the working directory for recovery and can migrate project files.
+    scope = agent / "dotfiles-setup"
+    scope.mkdir(mode=0o700, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="dotfiles-pi-") as directory:
+        installer = Path(directory) / "setup-pi.mts"
+        _ = installer.write_bytes(download.stdout)
+        for command in (
+            ["node", str(installer), "--version", SLOPSENTRAL_VERSION],
+            ["pi", "install", PI_CLAUDE_CODE, "--no-approve"],
+            ["kast", "agent", "install", "pi"],
+            ["wt", "config", "plugins", "pi", "install", "--yes"],
+        ):
+            result = subprocess.run(command, cwd=scope, check=False)
+            if result.returncode:
+                print(f"home: pi-setup-failed: {command[0]}", file=sys.stderr)
+                return result.returncode
+    return 0
+
+
 def main(argv: list[str], environ: Mapping[str, str]) -> int:
     if argv in ([], ["--help"], ["-h"], ["help"]):
         print(USAGE, end="")
@@ -711,6 +771,8 @@ def main(argv: list[str], environ: Mapping[str, str]) -> int:
             results = [report_entry(apply_entry(layout, entry)) for entry in listed]
         case Command.PLUGINS:
             results = [report_plugin(fetch_plugin(layout, git, plugin)) for plugin in PLUGINS]
+        case Command.PI:
+            return restore_pi(layout, listed, environ)
         case Command.CHECK:
             findings = check(layout, git, listed, environ.get("PATH", ""))
             results = [report_finding(finding) for finding in findings]

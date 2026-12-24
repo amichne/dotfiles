@@ -118,6 +118,60 @@ def test_named_failures_for_usage_and_environment(empty: EmptyHome) -> None:
     assert "missing-home" in result.stderr
 
 
+def test_pi_settings_preserve_local_registrations(empty: EmptyHome) -> None:
+    target = empty.path / ".pi/agent/settings.json"
+    first = empty.run("link")
+    assert first.returncode == 0, first.stderr
+    assert target.is_file(), "missing portable Pi settings"
+    assert not target.is_symlink()
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600
+    defaults = json.loads(target.read_text())
+    assert defaults["defaultProvider"] == "openai-codex"
+    assert defaults["defaultModel"] == "gpt-6.3-astra"
+    assert defaults["defaultThinkingLevel"] == "high"
+    assert defaults["enableInstallTelemetry"] is False
+    local: dict[str, object] = {
+        "packages": ["./local", {"source": "npm:example", "skills": []}],
+        "extensions": ["./private.ts"],
+        "themes": ["./private.json"],
+        "lastChangelogVersion": "local",
+    }
+    assert defaults.keys().isdisjoint(local)
+    edited = {**defaults, **local, "theme": "changed"}
+    _ = target.write_text(json.dumps(edited))
+    assert "entry-drifted: ~/.pi/agent/settings.json" in empty.run("check").stderr
+    assert empty.run("link").returncode == 0
+    assert json.loads(target.read_text()) == {**defaults, **local}
+    assert empty.run("link").stdout == ""
+    assert "entry-drifted: ~/.pi/agent/settings.json" not in empty.run("check").stderr
+
+
+def test_pi_setup_rejects_unverified_installer(empty: EmptyHome, tmp_path: Path) -> None:
+    tools = tmp_path / "fake tools"
+    tools.mkdir()
+    for name in ("pi", "kast", "wt", "node"):
+        tool = tools / name
+        _ = tool.write_text('#!/bin/sh\ntouch "$HOME/unexpected"\n')
+        tool.chmod(0o755)
+    curl = tools / "curl"
+    _ = curl.write_text("#!/bin/sh\nprintf 'unexpected release'\n")
+    curl.chmod(0o755)
+    empty.env["PATH"] = f"{tools}:{empty.env['PATH']}"
+    result = empty.run("pi")
+    assert "pi-installer-mismatch" in result.stderr
+    assert result.returncode == 65
+    assert not (empty.path / "unexpected").exists()
+    assert not (empty.path / ".pi").exists()
+
+
+def test_pi_setup_rejects_split_agent_directories(empty: EmptyHome) -> None:
+    empty.env["PI_CODING_AGENT_DIR"] = str(empty.path / "other")
+    result = empty.run("pi")
+    assert result.returncode == 78
+    assert "pi-directory-conflict" in result.stderr
+    assert not (empty.path / ".pi").exists()
+
+
 def test_link_merges_only_the_owned_claude_settings_keys(empty: EmptyHome) -> None:
     owned = json.loads((ROOT / ".config/claude/settings.json").read_text())
     target = empty.path / ".claude/settings.json"
