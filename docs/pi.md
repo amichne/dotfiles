@@ -13,7 +13,7 @@ pi list
 The command checks the Slopsentral installer against its pinned SHA-256 digest before changing Pi files.
 It links the public resources below and merges the preferences from `.config/pi/settings.json`.
 It then installs Slopsentral and pi-claude-code at the versions pinned in `scripts/home.py`.
-Kast registers its Pi package and MCP server, and Worktrunk installs its activity extension.
+Kast registers its Pi package, and Worktrunk installs its activity extension.
 Each installer records paths for this machine. If one fails, earlier steps remain in place.
 Fix the reported problem and rerun the command. If Slopsentral asks you to run recovery from the original working directory, use `~/.pi/agent/dotfiles-setup`.
 
