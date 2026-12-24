@@ -84,6 +84,34 @@ files only; existing shells need `zs` to pick them up.
 `austincomplete list --json` emits an array of `{command, kind, argv}` records
 (`argv` is absent for static entries). Human diagnostics go to stderr.
 
+## Pull requests and commits
+
+`~/.claude/rules/pull-requests-and-commits.md` holds the rules for titles, descriptions, thread links, and commit messages.
+Claude Code loads it in every project.
+
+`~/.config/pull-requests/` holds a starting point for each kind of change that needs more than a few sentences:
+`fix.md`, `feature.md`, `performance.md`, and `refactor.md`.
+Copy one, replace its comments, and pass it to GitHub CLI:
+
+```sh
+cp ~/.config/pull-requests/fix.md /tmp/pr.md
+"$EDITOR" /tmp/pr.md
+gh pr create --title 'area: what is different now' --body-file /tmp/pr.md
+```
+
+When Git opens an editor for a commit, it shows the prompts from `~/.config/git/message` and the staged diff.
+Git removes both from the message. `git commit -m` and Worktrunk commits do not use the template.
+
+The structure follows how two engineers write their own pull requests:
+
+- Mitchell Hashimoto opens with the mechanism, adds headings only to long descriptions, measures before and after,
+  and states the cost: [a small fix](https://github.com/ghostty-org/ghostty/pull/13240),
+  [an optimization](https://github.com/ghostty-org/ghostty/pull/13294),
+  and [a linked thread](https://github.com/ghostty-org/ghostty/pull/9030).
+- Shu Ding keeps most descriptions to a few sentences, explains why before how, and shows an API change as code:
+  [a fix](https://github.com/vercel/next.js/pull/64315), [a cleanup with its downside](https://github.com/vercel/next.js/pull/59294),
+  and [an API change](https://github.com/vercel/swr/pull/2182).
+
 ## Shell and editor
 
 The shell loads `f`, `rr`, and `y` from `.config/zsh/functions`.

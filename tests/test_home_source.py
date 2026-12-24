@@ -40,6 +40,7 @@ def test_home_source_contains_the_requested_public_files() -> None:
         "nvim",
         "pi",
         "prompt.json",
+        "pull-requests",
         "shell-prompt",
         "starship.toml",
         "worktree-reclaim.toml",
@@ -74,6 +75,7 @@ def test_repository_contains_only_current_source_owners() -> None:
     roots = {Path(p).parts[0] for p in result.stdout.split("\0") if p and (ROOT / p).exists()}
     assert roots == {
         ".agents",
+        ".claude",
         "Brewfile",
         ".config",
         ".github",
@@ -359,6 +361,7 @@ def test_public_inventory_ignores_private_and_generated_state(home: Home) -> Non
         ".config/work/config.json",
         ".config/ghostty/config.ghostty",
         ".claude/settings.json",
+        ".claude/rules/private.md",
         ".zshrc.local",
         "ayi/drafts/task",
         ".local/state/tool/data",
@@ -377,6 +380,8 @@ def test_public_inventory_ignores_private_and_generated_state(home: Home) -> Non
         ".config/ghostty/themes/Neon Arcade",
         ".config/claude/settings.json",
         ".config/pi/settings.json",
+        ".config/pull-requests/fix.md",
+        ".claude/rules/pull-requests-and-commits.md",
         ".local/bin/keys",
         "AGENTS.md",
         "docs/writing.md",

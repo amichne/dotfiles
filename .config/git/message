@@ -1,0 +1,10 @@
+
+# area: what is different now
+#
+# About 60 characters, no final period. Match the prefix style in `git log`.
+#
+# Body, wrapped at 72: what was wrong or missing, why it was so, and why this
+# is the right change. Name the trade-off. Leave it out when the subject is
+# enough.
+#
+# Fixes #123

@@ -18,6 +18,8 @@ When writing prose for this repository, use its [writing guide](writing.md).
   `.config/mise/locks/` their pinned downloads, `scripts/home.py` the HOME entries, the Zsh
   plugins, and the required commands, `scripts/bootstrap.sh` the install order, `scripts/cloud-agents.sh` the Slopsentral
   plugins of cloud agent environments, and `Brewfile` the optional Homebrew extras. Read [Install](install.md).
+- `.claude/rules/pull-requests-and-commits.md` owns how pull requests and commits are written,
+  `.config/pull-requests` the description templates, and `.config/git/message` the commit template.
 - `.local/bin/keys` owns the shortcut browser; `.config/shell-prompt` owns Git
   prompt context.
 - `.local/bin/dotfiles` runs worktree reclaim.

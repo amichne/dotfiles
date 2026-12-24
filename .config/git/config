@@ -1,3 +1,7 @@
+# Git ignores this include until `scripts/home.py link` creates the file. Setting
+# commit.template here instead would make each editor commit fail until then.
+[include]
+    path = ~/.config/git/message.config
 [alias]
     main = "!f() { if [ \"$#\" -ne 0 ]; then echo 'usage: git main' >&2; return 2; fi; git switch main && git pull --ff-only; }; f"
     root = rev-parse --show-toplevel
