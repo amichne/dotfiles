@@ -7,6 +7,9 @@
 !/.zshenv
 !/.zprofile
 !/AGENTS.md
+!/.claude/
+!/.claude/rules/
+!/.claude/rules/pull-requests-and-commits.md
 !/.agents/
 !/.agents/setup
 !/.agents/resume
@@ -28,10 +31,14 @@
 !/.config/austincomplete/recipes/*.json
 !/.config/claude/
 !/.config/claude/settings.json
+!/.config/pull-requests/
+!/.config/pull-requests/*.md
 !/.config/pi/
 !/.config/pi/settings.json
 !/.config/git/
 !/.config/git/config
+!/.config/git/message
+!/.config/git/message.config
 !/.config/ghostty/
 !/.config/ghostty/cursor-trail.glsl
 !/.config/ghostty/themes/

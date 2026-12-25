@@ -48,7 +48,19 @@ def empty(home: Home, tmp_path: Path) -> EmptyHome:
 def test_link_creates_each_entry_and_is_idempotent(empty: EmptyHome) -> None:
     first = empty.run("link")
     assert first.returncode == 0, first.stderr
-    for name in (".zshrc", ".config/git/config", ".config/mise/config.toml", ".local/bin/dotfiles"):
+    for name in (
+        ".zshrc",
+        ".config/git/config",
+        ".config/git/message",
+        ".config/git/message.config",
+        ".config/mise/config.toml",
+        ".config/pull-requests/feature.md",
+        ".config/pull-requests/fix.md",
+        ".config/pull-requests/performance.md",
+        ".config/pull-requests/refactor.md",
+        ".claude/rules/pull-requests-and-commits.md",
+        ".local/bin/dotfiles",
+    ):
         assert os.readlink(empty.path / name) == str(ROOT / name)
     assert os.readlink(empty.path / ".pi/agent/deepen.md") == str(ROOT / ".pi/agent/deepen.md")
     assert "linked ~/.zshrc" in first.stdout

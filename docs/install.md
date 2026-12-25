@@ -42,7 +42,8 @@ Edits to linked files take effect without a rebuild. Run `scripts/home.py link` 
 |---|---|
 | `~/.zshenv`, `~/.zprofile`, `~/.zshrc` | link |
 | `~/.local/bin/dotfiles` | link |
-| `~/.config/git/config` | link |
+| `~/.config/git/config`, `~/.config/git/message`, `~/.config/git/message.config` | link |
+| `~/.config/pull-requests/*.md`, `~/.claude/rules/pull-requests-and-commits.md` | link; [pull requests and commits](configuration.md#pull-requests-and-commits) |
 | `~/.config/starship.toml`, `~/.config/nvim/init.lua`, `~/.config/mise/config.toml` | link |
 | `~/.config/ghostty/themes/Neon Arcade` | link |
 | `~/.pi/agent/…` | a link for each tracked file under `.pi/agent` |
@@ -86,7 +87,8 @@ mise provides the Temurin 25 JDK; `mise activate` in `.zshrc` sets `JAVA_HOME` f
 ## Cloud agent environments
 
 `scripts/cloud-agents.sh` installs the personal Slopsentral plugins in a Claude Code or Codex cloud environment.
-It does not install HOME files or tools. Add these lines to the environment's setup script, and name each host to set up:
+For Claude Code it also installs the [pull request and commit rule](configuration.md#pull-requests-and-commits) and its templates.
+It installs no other HOME files and no tools. Add these lines to the environment's setup script, and name each host to set up:
 
 ```sh
 f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/amichne/dotfiles/main/scripts/cloud-agents.sh -o "$f" && sh "$f" claude
