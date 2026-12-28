@@ -3,5 +3,28 @@
     "commit": "",
     "pr": "",
     "sessionUrl": false
-  }
+  },
+  "deniedMcpServers": [
+    {
+      "serverName": "claude.ai Gmail"
+    },
+    {
+      "serverName": "claude.ai Google Drive"
+    },
+    {
+      "serverName": "claude.ai github"
+    },
+    {
+      "serverName": "mintlify"
+    },
+    {
+      "serverName": "node_repl"
+    },
+    {
+      "serverName": "openwiki"
+    },
+    {
+      "serverName": "plugin:github:github"
+    }
+  ]
 }
