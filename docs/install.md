@@ -98,7 +98,21 @@ Use `codex` in place of `claude` for a Codex environment, or name both.
 The script holds the plugin list and runs Slopsentral's `cloud-setup.sh`, which installs the plugins.
 A missing or unsupported host stops the setup with status 64.
 A failed download or install step is reported and does not stop the session; set `CLOUD_AGENTS_STRICT=1` to exit with status 1.
-Each new container fetches `main`, so a pushed change applies to the next fresh session.
+The environment saves its disk after setup and uses it for about two days, so a pushed change can arrive that late.
+Change the setup script to apply it to the next new session.
+
+### Startup context
+
+A cloud session loads the text of each platform tool and each account skill before the first message.
+`.config/claude/settings.json` removes what these sessions do not need:
+
+- `permissions.deny` removes tools. To create an environment, switch to one, or add a credential, use the Claude app.
+- `skillOverrides` lists an account skill by name only, or hides it until you type its name.
+
+On a workstation, the `permissions` key replaces the one in `~/.claude/settings.json`.
+Add a permission rule to the tracked file, because the next `scripts/home.py link` removes a rule that only the live file has.
+
+To see what a session loads, run `claude -p /context`. It does not include the platform tools.
 
 ## Homebrew extras
 
