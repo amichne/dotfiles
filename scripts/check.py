@@ -62,7 +62,7 @@ def run(arguments: list[str], env: dict[str, str], cwd: Path = ROOT) -> int:
 
 
 def main() -> int:
-    for name in ("uv", "node", "zsh", "shellcheck", "git", "nvim"):
+    for name in ("uv", "node", "zsh", "shellcheck", "git", "jq", "nvim"):
         if shutil.which(name) is None:
             print(f"check: missing dependency: {name}", file=sys.stderr)
             return 69

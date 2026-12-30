@@ -88,6 +88,7 @@ mise provides the Temurin 25 JDK; `mise activate` in `.zshrc` sets `JAVA_HOME` f
 
 `scripts/cloud-agents.sh` installs the personal Slopsentral plugins in a Claude Code or Codex cloud environment.
 For Claude Code it also installs the [pull request and commit rule](configuration.md#pull-requests-and-commits) and its templates.
+It also merges the [shared settings](#startup-context) into `~/.claude/settings.json`, which needs `jq`.
 It installs no other HOME files and no tools. Add these lines to the environment's setup script, and name each host to set up:
 
 ```sh

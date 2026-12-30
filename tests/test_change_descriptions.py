@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import re
 import stat
@@ -105,6 +106,26 @@ def test_cloud_setup_installs_the_rule_and_each_template(home: Home) -> None:
         installed = home.path / name
         assert installed.read_bytes() == (ROOT / name).read_bytes(), name
         assert stat.S_IMODE(os.stat(installed).st_mode) == 0o644
+
+
+def test_cloud_setup_merges_the_shared_settings_and_keeps_other_keys(home: Home) -> None:
+    settings = home.path / ".claude/settings.json"
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    live = {"model": "kept", "permissions": "replaced"}
+    _ = settings.write_text(json.dumps(live), encoding="utf-8")
+    result = cloud_setup(home, SERVE)
+    assert result.returncode == 0, result.stderr
+    shared = json.loads((ROOT / ".config/claude/settings.json").read_bytes())
+    assert json.loads(settings.read_bytes()) == {**live, **shared}
+
+
+def test_cloud_setup_leaves_settings_that_it_cannot_parse(home: Home) -> None:
+    settings = home.path / ".claude/settings.json"
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    _ = settings.write_text("{", encoding="utf-8")
+    result = cloud_setup(home, SERVE)
+    assert "SETTINGS_FAILED" in result.stderr
+    assert settings.read_text(encoding="utf-8") == "{"
 
 
 def test_cloud_setup_reports_a_failed_download_and_honors_strict(home: Home) -> None:

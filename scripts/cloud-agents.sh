@@ -1,6 +1,7 @@
 #!/bin/sh
 # Install the personal Slopsentral plugins in a Claude Code or Codex cloud environment.
-# For Claude Code, also install the pull request and commit rule with its templates.
+# For Claude Code, also install the pull request and commit rule with its templates,
+# and merge the shared settings into ~/.claude/settings.json.
 # Name each host to set up. Put the same lines in the environment's setup script:
 #   f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/amichne/dotfiles/main/scripts/cloud-agents.sh -o "$f" && sh "$f" claude
 # Use codex in place of claude for a Codex environment, or name both.
@@ -51,6 +52,28 @@ fetch_home_file() {
     return 1
 }
 
+# Replace the top-level keys that the shared settings hold, as scripts/home.py does,
+# and keep every other key. The rename is last, so a failed step leaves the settings as they were.
+merge_settings() {
+    target=$HOME/.claude/settings.json
+    mkdir -p "$HOME/.claude" || fail 73 "TEMP_FAILED: mkdir could not create $HOME/.claude"
+    work=$(mktemp -d "$HOME/.claude/.settings.XXXXXX") ||
+        fail 73 "TEMP_FAILED: mktemp could not create a directory in $HOME/.claude"
+    if curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+        --retry 2 --max-time 30 "$dotfiles/.config/claude/settings.json" --output "$work/shared" &&
+        if [ -e "$target" ]; then cp -p "$target" "$work/live"; else printf '{}\n' > "$work/live"; fi &&
+        cp -p "$work/live" "$work/merged" &&
+        jq -es 'if length == 2 and all(type == "object") then .[0] + .[1] else error("not two objects") end' \
+            "$work/live" "$work/shared" > "$work/merged" &&
+        mv -f "$work/merged" "$target"; then
+        rm -rf -- "$work"
+        return 0
+    fi
+    rm -rf -- "$work"
+    printf 'cloud-agents: SETTINGS_FAILED: %s\n' "$target" >&2
+    return 1
+}
+
 for host in "$@"; do
     [ "$host" = claude ] || continue
     [ -n "${HOME:-}" ] || fail 78 'MISSING_ENV: HOME is not set'
@@ -59,6 +82,7 @@ for host in "$@"; do
         fetch_home_file ".config/pull-requests/$name.md" || missing=1
     done
     fetch_home_file .claude/rules/pull-requests-and-commits.md || missing=1
+    merge_settings || missing=1
     [ "$missing" = 0 ] || [ "$strict" = 0 ] || exit 1
 done
 
