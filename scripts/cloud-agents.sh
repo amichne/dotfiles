@@ -53,17 +53,19 @@ fetch_home_file() {
 }
 
 # Replace the top-level keys that the shared settings hold, as scripts/home.py does,
-# and keep every other key. A failed step leaves the settings as they were.
+# and keep every other key. The rename is last, so a failed step leaves the settings as they were.
 merge_settings() {
     target=$HOME/.claude/settings.json
-    work=$(mktemp -d) || fail 73 'TEMP_FAILED: mktemp could not create a directory'
+    mkdir -p "$HOME/.claude" || fail 73 "TEMP_FAILED: mkdir could not create $HOME/.claude"
+    work=$(mktemp -d "$HOME/.claude/.settings.XXXXXX") ||
+        fail 73 "TEMP_FAILED: mktemp could not create a directory in $HOME/.claude"
     if curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
         --retry 2 --max-time 30 "$dotfiles/.config/claude/settings.json" --output "$work/shared" &&
-        mkdir -p "$HOME/.claude" &&
-        { [ -e "$target" ] || printf '{}\n' > "$target"; } &&
+        if [ -e "$target" ]; then cp -p "$target" "$work/live"; else printf '{}\n' > "$work/live"; fi &&
+        cp -p "$work/live" "$work/merged" &&
         jq -es 'if length == 2 and all(type == "object") then .[0] + .[1] else error("not two objects") end' \
-            "$target" "$work/shared" > "$work/merged" &&
-        cat "$work/merged" > "$target"; then
+            "$work/live" "$work/shared" > "$work/merged" &&
+        mv -f "$work/merged" "$target"; then
         rm -rf -- "$work"
         return 0
     fi
