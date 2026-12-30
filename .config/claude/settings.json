@@ -26,5 +26,33 @@
     {
       "serverName": "plugin:github:github"
     }
-  ]
+  ],
+  "permissions": {
+    "deny": [
+      "ShowOnboardingRolePicker",
+      "SuggestSkills",
+      "mcp__claude-code-remote__create_environment",
+      "mcp__claude-code-remote__get_trigger",
+      "mcp__claude-code-remote__offer_new_repository",
+      "mcp__claude-code-remote__request_credential",
+      "mcp__claude-code-remote__switch_environment",
+      "mcp__claude-code-remote__unwatch_url",
+      "mcp__claude-code-remote__watch_url"
+    ]
+  },
+  "skillOverrides": {
+    "anthropic-skills:android-widget-builder": "user-invocable-only",
+    "anthropic-skills:import-memory": "user-invocable-only",
+    "anthropic-skills:iphone-widget-builder": "user-invocable-only",
+    "anthropic-skills:morning": "user-invocable-only",
+    "anthropic-skills:built-in-browser": "name-only",
+    "anthropic-skills:chrome-browser": "name-only",
+    "anthropic-skills:computer-use": "name-only",
+    "anthropic-skills:deep-research": "name-only",
+    "anthropic-skills:docx": "name-only",
+    "anthropic-skills:pdf": "name-only",
+    "anthropic-skills:pptx": "name-only",
+    "anthropic-skills:skill-creator": "name-only",
+    "anthropic-skills:xlsx": "name-only"
+  }
 }
