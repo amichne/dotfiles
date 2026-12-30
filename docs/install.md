@@ -108,7 +108,7 @@ A cloud session loads the text of each platform tool and each account skill befo
 `.config/claude/settings.json` removes what these sessions do not need:
 
 - `permissions.deny` removes tools. To create an environment, switch to one, or add a credential, use the Claude app.
-- `skillOverrides` lists an account skill by name only, or hides it until you type its name.
+- `skillOverrides` lists a skill by name only, hides it until you type its name, or turns it off.
 
 On a workstation, the `permissions` key replaces the one in `~/.claude/settings.json`.
 Add a permission rule to the tracked file, because the next `scripts/home.py link` removes a rule that only the live file has.
